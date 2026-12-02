@@ -1,0 +1,8 @@
+{
+  "name": "FileDesk",
+  "description": "Sistema de transferencia de archivos y carpetas entre computadoras por LAN e Internet mediante WebRTC P2P y Socket.IO.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

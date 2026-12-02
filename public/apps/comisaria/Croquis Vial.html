@@ -1,0 +1,1079 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Croquis Vial | Editor de siniestros</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <style>
+    :root{--navy:#172334;--navy2:#22344b;--red:#b42318;--bg:#edf1f5;--line:#d7dee7;--muted:#687789}
+    *{box-sizing:border-box} body{margin:0;background:var(--bg);color:#1e293b;font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
+    .topbar{background:var(--navy);color:#fff;min-height:58px;display:flex;align-items:center;padding:8px 18px;gap:14px;box-shadow:0 2px 8px #14203330}
+    .brand-mark{width:34px;height:34px;border-radius:8px;background:#b42318;display:grid;place-items:center;font-size:18px}
+    .brand-title{font-weight:750;letter-spacing:.04em}.brand-sub{font-size:11px;color:#c4ced9}
+    .top-actions{margin-left:auto;display:flex;gap:7px;flex-wrap:wrap}
+    .top-actions .btn{font-size:13px}
+    .workspace{display:grid;grid-template-columns:310px minmax(400px,1fr) 270px;gap:12px;padding:12px;min-height:calc(100vh - 58px)}
+    .panel{background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:0 2px 8px #1c2b3d0a;overflow:hidden;display:flex;flex-direction:column}
+    .panel-head{padding:12px 14px;border-bottom:1px solid var(--line);font-weight:700;font-size:13px;display:flex;align-items:center;justify-content:space-between;background:#fff;flex-shrink:0}
+    .panel-body{padding:12px;overflow-y:auto;flex:1}
+    .section-label{font-size:10px;font-weight:800;color:#718096;letter-spacing:.09em;text-transform:uppercase;margin:12px 0 8px}
+    .tool-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+    .tool-btn{border:1px solid #d9e0e8;background:#fff;border-radius:7px;padding:9px 6px;text-align:center;font-size:11px;color:#334155;min-height:67px;cursor:pointer;transition:all 0.15s ease}
+    .tool-btn i{display:block;font-size:20px;margin-bottom:4px;color:#34465d}
+    .tool-btn.active{border-color:#b42318;background:#fff5f4;color:#9d1c14;box-shadow:0 0 0 1px #b4231820}
+    .tool-btn.active i{color:#b42318}
+    .asset-list{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+    .asset{border:1px solid #d9e0e8;border-radius:7px;padding:6px 4px;background:#fff;font-size:10.5px;text-align:center;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;transition:all 0.15s ease}
+    .asset:hover{border-color:#9aaabd;background:#f8fafc;transform:translateY(-1px)}
+    .asset svg{display:block;margin:0 auto 4px;width:58px;height:38px;max-width:100%}
+    .asset-title{line-height:1.2;font-weight:600;color:#334155}
+    .canvas-panel{display:flex;flex-direction:column;min-width:0}
+    .canvas-toolbar{display:flex;align-items:center;gap:6px;padding:9px 11px;border-bottom:1px solid var(--line);flex-wrap:wrap;background:#fff}
+    .canvas-toolbar .btn{font-size:12px}
+    .canvas-wrap{position:relative;flex:1;min-height:560px;background:#dce5dc;overflow:hidden}
+    #scene{width:100%;height:100%;min-height:560px;display:block;touch-action:none;user-select:none}
+    .canvas-hint{position:absolute;bottom:10px;left:12px;background:#fffE;padding:6px 9px;border:1px solid #cbd5e1;border-radius:6px;font-size:11px;color:#526174;pointer-events:none;z-index:5}
+    .statusbar{border-top:1px solid var(--line);padding:7px 12px;font-size:11px;color:#64748b;display:flex;justify-content:space-between;gap:10px;background:#fff}
+    .form-label{font-size:11px;font-weight:650;color:#526174;margin-bottom:3px}.form-control,.form-select{font-size:12px;border-color:#d6dee8}
+    .form-control:focus,.form-select:focus{border-color:#b42318;box-shadow:0 0 0 .15rem #b4231818}
+    .legend-dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px}
+    .selected-info{font-size:11px;color:#66758a}
+    .notice{background:#fff8e8;border:1px solid #f0dca8;border-radius:7px;padding:9px;font-size:10px;color:#795b18;line-height:1.4}
+    #scene .selectable{cursor:move}
+    #scene .selected{filter:drop-shadow(0 0 3px #e11d48);stroke:#e11d48!important;stroke-width:2.5px}
+    #scene text{font-family:Arial,sans-serif}
+    
+    /* Category Filter Tabs & Accordions */
+    .cat-pills{display:flex;gap:4px;overflow-x:auto;padding-bottom:6px;margin-bottom:8px;scrollbar-width:thin}
+    .cat-pill{font-size:11px;padding:3px 8px;border-radius:12px;border:1px solid #cbd5e1;background:#fff;white-space:nowrap;cursor:pointer;color:#475569}
+    .cat-pill.active{background:var(--navy);color:#fff;border-color:var(--navy)}
+    .accordion-button{font-size:12px;padding:8px 10px;font-weight:700;color:var(--navy);background-color:#f8fafc}
+    .accordion-button:not(.collapsed){background-color:#eff6ff;color:#1e40af}
+    .accordion-body{padding:8px}
+
+    @media(max-width:1100px){.workspace{grid-template-columns:270px minmax(350px,1fr)}.right-panel{grid-column:1/-1}.right-panel .panel-body{display:grid;grid-template-columns:1fr 1fr;gap:12px}.right-panel .panel-head{grid-column:1/-1}}
+    @media(max-width:760px){.workspace{display:flex;flex-direction:column}.left-panel{order:2}.canvas-panel{order:1}.right-panel{order:3}.canvas-wrap,#scene{min-height:460px}.topbar{flex-wrap:wrap}.top-actions{margin-left:0;width:100%}}
+    @media print{body{background:#fff}.topbar,.left-panel,.right-panel,.canvas-toolbar,.statusbar,.canvas-hint{display:none!important}.workspace{display:block;padding:0}.panel{border:0;box-shadow:none}.canvas-wrap,#scene{height:95vh;min-height:0}.canvas-panel{height:95vh}}
+  </style>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand-mark"><i class="bi bi-cone-striped"></i></div>
+  <div><div class="brand-title">CROQUIS VIAL</div><div class="brand-sub">Editor técnico de siniestros de tránsito · Versión profesional</div></div>
+  <div class="top-actions">
+    <button class="btn btn-sm btn-outline-light" id="undoBtn" title="Deshacer (Ctrl+Z)" disabled><i class="bi bi-arrow-counterclockwise"></i> Deshacer</button>
+    <button class="btn btn-sm btn-outline-light" id="redoBtn" title="Rehacer (Ctrl+Y)" disabled><i class="bi bi-arrow-clockwise"></i> Rehacer</button>
+    <button class="btn btn-sm btn-outline-light" id="newBtn"><i class="bi bi-file-earmark-plus"></i> Nuevo</button>
+    <button class="btn btn-sm btn-outline-light" id="saveBtn"><i class="bi bi-save"></i> Guardar</button>
+    <button class="btn btn-sm btn-outline-light" id="loadBtn"><i class="bi bi-folder2-open"></i> Abrir</button>
+    <button class="btn btn-sm btn-danger" id="pngBtn"><i class="bi bi-file-image"></i> PNG</button>
+    <button class="btn btn-sm btn-light" id="pdfBtn"><i class="bi bi-file-pdf"></i> Imprimir / PDF</button>
+  </div>
+</header>
+
+<main class="workspace">
+  <!-- PANEL IZQUIERDO DE HERRAMIENTAS Y BIBLIOTECA -->
+  <aside class="panel left-panel">
+    <div class="panel-head"><span><i class="bi bi-tools me-2"></i>Herramientas y Biblioteca</span><span class="badge text-bg-secondary">01</span></div>
+    <div class="panel-body">
+      <div class="section-label">Edición y Trazado</div>
+      <div class="tool-grid">
+        <button class="tool-btn active" data-tool="select"><i class="bi bi-cursor"></i>Seleccionar</button>
+        <button class="tool-btn" data-tool="road"><i class="bi bi-signpost-2"></i>Calle manual</button>
+        <button class="tool-btn" data-tool="arrow"><i class="bi bi-arrow-up-right"></i>Trayectoria</button>
+        <button class="tool-btn" data-tool="measure"><i class="bi bi-rulers"></i>Medición</button>
+        <button class="tool-btn" data-tool="impact"><i class="bi bi-crosshair"></i>Pto. Impacto</button>
+        <button class="tool-btn" data-tool="brake"><i class="bi bi-bezier2"></i>Huella frenado</button>
+        <button class="tool-btn" data-tool="text"><i class="bi bi-fonts"></i>Texto / rótulo</button>
+        <button class="tool-btn" data-tool="erase"><i class="bi bi-eraser"></i>Borrar elemento</button>
+      </div>
+
+      <div class="section-label">Escenarios prediseñados</div>
+      <div class="d-grid gap-1">
+        <button class="btn btn-outline-secondary btn-sm text-start" data-template="cross"><i class="bi bi-plus-square me-2"></i>Intersección en cruz</button>
+        <button class="btn btn-outline-secondary btn-sm text-start" data-template="tee"><i class="bi bi-sign-intersection me-2"></i>Intersección en T</button>
+        <button class="btn btn-outline-secondary btn-sm text-start" data-template="straight"><i class="bi bi-distribute-horizontal me-2"></i>Avenida recta</button>
+        <button class="btn btn-outline-secondary btn-sm text-start" data-template="round"><i class="bi bi-arrow-repeat me-2"></i>Rotonda</button>
+        <button class="btn btn-outline-secondary btn-sm text-start" data-template="empty"><i class="bi bi-file me-2"></i>Escenario en blanco</button>
+      </div>
+
+      <div class="section-label">Biblioteca de Elementos</div>
+      <!-- Buscador e Filtros -->
+      <div class="mb-2">
+        <div class="input-group input-group-sm mb-2">
+          <span class="input-group-text bg-white"><i class="bi bi-search"></i></span>
+          <input type="search" id="assetSearch" class="form-control" placeholder="Buscar vehículo, peatón, señal...">
+        </div>
+        <div class="cat-pills">
+          <span class="cat-pill active" data-filter="all">Todos</span>
+          <span class="cat-pill" data-filter="veh-auto"><i class="bi bi-car-front"></i> Autos</span>
+          <span class="cat-pill" data-filter="veh-heavy"><i class="bi bi-truck"></i> Carga/Pub.</span>
+          <span class="cat-pill" data-filter="veh-special"><i class="bi bi-shield-plus"></i> Especiales</span>
+          <span class="cat-pill" data-filter="veh-moto"><i class="bi bi-bicycle"></i> Motos/Bicis</span>
+          <span class="cat-pill" data-filter="persons"><i class="bi bi-people"></i> Personas</span>
+          <span class="cat-pill" data-filter="safety"><i class="bi bi-shield-exclamation"></i> Seguridad</span>
+          <span class="cat-pill" data-filter="environment"><i class="bi bi-tree"></i> Escenario</span>
+          <span class="cat-pill" data-filter="technical"><i class="bi bi-diagram-3"></i> Técnicos</span>
+        </div>
+      </div>
+
+      <!-- Acordeón de Categorías -->
+      <div class="accordion" id="assetAccordion">
+        <!-- 1. VEHÍCULOS AUTOMÓVILES -->
+        <div class="accordion-item cat-group" data-cat="veh-auto">
+          <h2 class="accordion-header">
+            <button class="accordion-button" type="button" data-bs-toggle="collapse" data-bs-target="#catAutos">
+              <i class="bi bi-car-front me-2"></i>Automóviles
+            </button>
+          </h2>
+          <div id="catAutos" class="accordion-collapse collapse show" data-bs-parent="#assetAccordion">
+            <div class="accordion-body">
+              <div class="asset-list" id="list-veh-auto"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 2. TRANSPORTE PÚBLICO Y CARGA -->
+        <div class="accordion-item cat-group" data-cat="veh-heavy">
+          <h2 class="accordion-header">
+            <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#catHeavy">
+              <i class="bi bi-truck me-2"></i>Transporte Público y Carga
+            </button>
+          </h2>
+          <div id="catHeavy" class="accordion-collapse collapse" data-bs-parent="#assetAccordion">
+            <div class="accordion-body">
+              <div class="asset-list" id="list-veh-heavy"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 3. VEHÍCULOS ESPECIALES -->
+        <div class="accordion-item cat-group" data-cat="veh-special">
+          <h2 class="accordion-header">
+            <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#catSpecial">
+              <i class="bi bi-shield-plus me-2"></i>Vehículos Especiales
+            </button>
+          </h2>
+          <div id="catSpecial" class="accordion-collapse collapse" data-bs-parent="#assetAccordion">
+            <div class="accordion-body">
+              <div class="asset-list" id="list-veh-special"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 4. MOTOVEHÍCULOS Y LIVIANOS -->
+        <div class="accordion-item cat-group" data-cat="veh-moto">
+          <h2 class="accordion-header">
+            <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#catMoto">
+              <i class="bi bi-bicycle me-2"></i>Motovehículos y Livianos
+            </button>
+          </h2>
+          <div id="catMoto" class="accordion-collapse collapse" data-bs-parent="#assetAccordion">
+            <div class="accordion-body">
+              <div class="asset-list" id="list-veh-moto"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 5. PERSONAS -->
+        <div class="accordion-item cat-group" data-cat="persons">
+          <h2 class="accordion-header">
+            <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#catPersons">
+              <i class="bi bi-people me-2"></i>Personas e Intervinientes
+            </button>
+          </h2>
+          <div id="catPersons" class="accordion-collapse collapse" data-bs-parent="#assetAccordion">
+            <div class="accordion-body">
+              <div class="asset-list" id="list-persons"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 6. SEGURIDAD VIAL -->
+        <div class="accordion-item cat-group" data-cat="safety">
+          <h2 class="accordion-header">
+            <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#catSafety">
+              <i class="bi bi-shield-exclamation me-2"></i>Seguridad Vial
+            </button>
+          </h2>
+          <div id="catSafety" class="accordion-collapse collapse" data-bs-parent="#assetAccordion">
+            <div class="accordion-body">
+              <div class="asset-list" id="list-safety"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 7. ELEMENTOS DEL ESCENARIO -->
+        <div class="accordion-item cat-group" data-cat="environment">
+          <h2 class="accordion-header">
+            <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#catEnvironment">
+              <i class="bi bi-tree me-2"></i>Elementos del Escenario
+            </button>
+          </h2>
+          <div id="catEnvironment" class="accordion-collapse collapse" data-bs-parent="#assetAccordion">
+            <div class="accordion-body">
+              <div class="asset-list" id="list-environment"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 8. RECONSTRUCCIÓN TÉCNICA -->
+        <div class="accordion-item cat-group" data-cat="technical">
+          <h2 class="accordion-header">
+            <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#catTechnical">
+              <i class="bi bi-diagram-3 me-2"></i>Reconstrucción Técnica
+            </button>
+          </h2>
+          <div id="catTechnical" class="accordion-collapse collapse" data-bs-parent="#assetAccordion">
+            <div class="accordion-body">
+              <div class="asset-list" id="list-technical"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="section-label d-flex justify-content-between align-items-center">
+        <span>Historial de acciones</span><span class="badge text-bg-secondary" id="historyCount">1</span>
+      </div>
+      <div class="border rounded-2 bg-light p-2" style="max-height:160px;overflow:auto" id="historyList" aria-live="polite">
+        <div class="small text-secondary">Estado inicial del croquis</div>
+      </div>
+      <div class="d-flex gap-2 mt-2">
+        <button class="btn btn-outline-secondary btn-sm flex-fill" id="undoPanelBtn" disabled><i class="bi bi-arrow-counterclockwise"></i> Deshacer</button>
+        <button class="btn btn-outline-secondary btn-sm flex-fill" id="redoPanelBtn" disabled><i class="bi bi-arrow-clockwise"></i> Rehacer</button>
+      </div>
+      <div class="section-label">Fondo del escenario</div>
+      <label class="btn btn-outline-secondary btn-sm w-100"><i class="bi bi-image me-2"></i>Cargar imagen aérea/foto<input id="bgUpload" type="file" accept="image/*" hidden></label>
+      <button class="btn btn-link btn-sm text-danger text-decoration-none w-100 mt-1" id="removeBg">Quitar imagen de fondo</button>
+    </div>
+  </aside>
+
+  <!-- PANEL CENTRAL DEL SVG CANVAS -->
+  <section class="panel canvas-panel">
+    <div class="canvas-toolbar">
+      <span class="small fw-bold me-2">PLANO DE TRABAJO</span>
+      <button class="btn btn-outline-secondary btn-sm" id="rotateBtn"><i class="bi bi-arrow-clockwise"></i> Girar 15°</button>
+      <button class="btn btn-outline-secondary btn-sm" id="frontBtn"><i class="bi bi-layers"></i> Adelante</button>
+      <button class="btn btn-outline-secondary btn-sm" id="duplicateBtn"><i class="bi bi-copy"></i> Duplicar</button>
+      <button class="btn btn-outline-secondary btn-sm" id="lockBtn" title="Bloquear/Desbloquear"><i class="bi bi-lock"></i> Bloquear</button>
+      <button class="btn btn-outline-danger btn-sm" id="deleteBtn"><i class="bi bi-trash"></i> Eliminar</button>
+      <span class="ms-auto small text-secondary" id="zoomLabel">100%</span>
+      <button class="btn btn-outline-secondary btn-sm" id="zoomOut"><i class="bi bi-dash-lg"></i></button>
+      <button class="btn btn-outline-secondary btn-sm" id="zoomIn"><i class="bi bi-plus-lg"></i></button>
+      <button class="btn btn-outline-secondary btn-sm" id="fitBtn"><i class="bi bi-arrows-fullscreen"></i></button>
+    </div>
+    <div class="canvas-wrap" id="canvasWrap">
+      <svg id="scene" viewBox="0 0 1100 720" xmlns="http://www.w3.org/2000/svg" aria-label="Plano editable del accidente">
+        <defs>
+          <pattern id="grass" width="28" height="28" patternUnits="userSpaceOnUse"><rect width="28" height="28" fill="#dce7d6"/><circle cx="5" cy="7" r="1" fill="#c5d7bd"/><circle cx="20" cy="19" r="1" fill="#c5d7bd"/></pattern>
+          <pattern id="grid" width="25" height="25" patternUnits="userSpaceOnUse"><path d="M25 0H0V25" fill="none" stroke="#9eae9c" stroke-width=".6" opacity=".45"/></pattern>
+          <marker id="arrowHead" markerWidth="9" markerHeight="9" refX="7" refY="4" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#dc2626"/></marker>
+          <marker id="measureHead" markerWidth="7" markerHeight="7" refX="3" refY="3" orient="auto-start-reverse"><path d="M0 0L6 3L0 6Z" fill="#0f172a"/></marker>
+        </defs>
+        <rect id="base" width="1100" height="720" fill="url(#grass)"/>
+        <rect width="1100" height="720" fill="url(#grid)" pointer-events="none"/>
+        <g id="backgroundLayer"></g>
+        <g id="roadsLayer"></g>
+        <g id="drawLayer"></g>
+        <g id="objectsLayer"></g>
+      </svg>
+      <div class="canvas-hint" id="hint">Seleccionar: arrastrá elementos · Doble clic: editar rótulo · Esc: cancelar herramienta</div>
+    </div>
+    <div class="statusbar"><span id="status">Listo. Seleccioná un elemento o una herramienta.</span><span>Ctrl+Z: deshacer · Ctrl+Y: rehacer · Coordenadas de plano</span></div>
+  </section>
+
+  <!-- PANEL DERECHO DE DATOS Y PROPIEDADES -->
+  <aside class="panel right-panel">
+    <div class="panel-head"><span><i class="bi bi-clipboard-data me-2"></i>Datos del procedimiento</span><span class="badge text-bg-secondary">02</span></div>
+    <div class="panel-body">
+      <div>
+        <div class="section-label mt-0">Identificación</div>
+        <div class="mb-2"><label class="form-label">N.º de actuación / expediente</label><input class="form-control" id="caseNo" placeholder="Ej. 1254/26"></div>
+        <div class="mb-2"><label class="form-label">Fecha</label><input class="form-control" type="date" id="caseDate"></div>
+        <div class="mb-2"><label class="form-label">Hora</label><input class="form-control" type="time" id="caseTime"></div>
+        <div class="mb-2"><label class="form-label">Lugar / intersección</label><input class="form-control" id="casePlace" placeholder="Calle, altura, localidad"></div>
+        <div class="mb-2"><label class="form-label">Dependencia / personal actuante</label><input class="form-control" id="caseUnit" placeholder="Dependencia / funcionario"></div>
+        <div class="mb-2"><label class="form-label">Condiciones / observaciones</label><textarea class="form-control" id="caseNotes" rows="3" placeholder="Iluminación, clima, calzada..."></textarea></div>
+      </div>
+      <div>
+        <div class="section-label mt-0">Elemento seleccionado</div>
+        <div class="selected-info mb-2" id="selectionInfo">Ningún elemento seleccionado.</div>
+        <div class="mb-2"><label class="form-label">Identificación / rótulo</label><input class="form-control" id="objLabel" placeholder="Ej. V1, V2, PI-1"></div>
+        <div class="mb-2"><label class="form-label">Color principal</label><input class="form-control form-control-color w-100" type="color" id="objColor" value="#2563eb"></div>
+        <div class="mb-2"><label class="form-label">Rotación (grados)</label><input class="form-control" id="objRotation" type="number" min="-360" max="360" value="0"></div>
+        <div class="mb-2"><label class="form-label">Escala visual (%)</label><input class="form-control" id="objScale" type="number" min="30" max="350" value="100"></div>
+        <div class="d-flex gap-2 mb-2">
+          <button class="btn btn-outline-secondary btn-sm flex-fill" id="applyProps">Aplicar</button>
+          <button class="btn btn-outline-danger btn-sm flex-fill" id="clearSelection">Deseleccionar</button>
+        </div>
+        <div class="section-label">Simbología</div>
+        <div class="small text-secondary lh-lg">
+          <div><span class="legend-dot" style="background:#2563eb"></span>Vehículo V1</div>
+          <div><span class="legend-dot" style="background:#dc2626"></span>Vehículo V2</div>
+          <div><span class="legend-dot" style="background:#f59e0b"></span>Punto de impacto</div>
+          <div><span class="legend-dot" style="background:#16a34a"></span>Referencia / evidencia</div>
+        </div>
+        <div class="notice mt-3"><i class="bi bi-exclamation-triangle-fill me-1"></i> Herramienta de representación gráfica. Las medidas, posiciones y referencias deben verificarse en el lugar. No constituye por sí sola una pericia ni determina responsabilidades.</div>
+      </div>
+    </div>
+  </aside>
+</main>
+
+<input type="file" id="openFile" accept=".json,application/json" hidden>
+
+<!-- Modal Texto -->
+<div class="modal fade" id="textModal" tabindex="-1"><div class="modal-dialog modal-dialog-centered"><div class="modal-content"><div class="modal-header"><h5 class="modal-title fs-6">Agregar referencia</h5><button class="btn-close" data-bs-dismiss="modal"></button></div><div class="modal-body"><label class="form-label">Texto</label><input class="form-control" id="newText" placeholder="Ej. Inicio de huella de frenado"></div><div class="modal-footer"><button class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancelar</button><button class="btn btn-danger btn-sm" id="confirmText">Agregar al croquis</button></div></div></div></div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+(() => {
+  const svg = document.getElementById('scene'), ns='http://www.w3.org/2000/svg';
+  const roads=document.getElementById('roadsLayer'), draw=document.getElementById('drawLayer'), objects=document.getElementById('objectsLayer'), bgLayer=document.getElementById('backgroundLayer');
+  let tool='select', selected=null, drag=null, drawing=null, zoom=1, pendingText=null;
+  
+  // Registro completo de contadores de objetos
+  let objectCount = {
+    // Autos
+    car_compact:0, car_sedan:0, car_hatchback:0, car_coupe:0, car_wagon:0, car_suv:0, car_4x4:0, car_pickup:0, car_van:0, car_furgon:0,
+    // Heavy
+    bus:0, minibus:0, truck_rigid:0, truck_cargo:0, truck_semi:0, truck_trailer:0, truck_tanker:0,
+    // Special
+    ambulance:0, police:0, fire:0, taxi:0, tow:0, service:0,
+    // Motos & Bici
+    moto:0, scooter:0, moped:0, quad:0, bike:0, ebike:0,
+    // Personas
+    pedestrian_walk:0, pedestrian_stop:0, person_injured:0, person_lying:0, cyclist:0, motorcyclist:0, driver:0, police_officer:0, emergency_staff:0, witness:0,
+    // Seguridad
+    cone:0, barrier:0, fence:0, tape:0, sign_stop:0, sign_yield:0, sign_wrongway:0, sign_speed:0, traffic_light:0, sign_crosswalk:0, sign_curve:0, sign_warning:0, sign_post:0, light_pole:0,
+    // Escenario
+    tree:0, palm:0, planter:0, column:0, utility_pole:0, tree_fallen:0, bus_stop:0, bench:0, container:0, hydrant:0, debris:0, wreckage:0, glass:0, spill:0, detached_parts:0, impact_marks:0,
+    // Tecnicos
+    impact:0, final_pos:0, brake_mark:0, skid_mark:0, traj_prev:0, traj_post:0, dir_flow:0, dir_march:0, zone_collision:0, zone_drag:0, zone_dispersion:0, ref_point:0, measure:0, arrow_orient:0, coords:0, dimension:0, line_sight:0
+  };
+
+  const $=id=>document.getElementById(id);
+  const today=new Date(); $('caseDate').value=today.toISOString().slice(0,10);
+
+  // --- CATÁLOGO COMPLETO DE ELEMENTOS SVG ---
+  const ASSET_DEFINITIONS = [
+    // 1. AUTOMÓVILES
+    { id:'car_compact', cat:'veh-auto', name:'Compacto', code:'V', svg:'<rect x="-24" y="-14" width="48" height="28" rx="7" fill="ATTR_COLOR" stroke="#111827" stroke-width="1.5"/><rect x="-10" y="-10" width="22" height="20" rx="4" fill="#c7e6f8"/><path d="M-18 -10V10 M18 -10V10" stroke="#fff" stroke-width="1.5"/><rect x="18" y="-13" width="4" height="4" fill="#fef08a"/><rect x="18" y="9" width="4" height="4" fill="#fef08a"/><rect x="-23" y="-13" width="3" height="4" fill="#ef4444"/><rect x="-23" y="9" width="3" height="4" fill="#ef4444"/>' },
+    { id:'car_sedan', cat:'veh-auto', name:'Sedán', code:'V', svg:'<rect x="-35" y="-17" width="70" height="34" rx="9" fill="ATTR_COLOR" stroke="#173c75" stroke-width="2"/><rect x="-17" y="-13" width="34" height="26" rx="5" fill="#c7e6f8" stroke="#164e80" stroke-width="1.5"/><path d="M-29 -12V12 M29 -12V12" stroke="#dbeafe" stroke-width="2"/><circle cx="30" cy="-12" r="2.5" fill="#fef08a"/><circle cx="30" cy="12" r="2.5" fill="#fef08a"/><circle cx="-31" cy="-12" r="2" fill="#ef4444"/><circle cx="-31" cy="12" r="2" fill="#ef4444"/>' },
+    { id:'car_hatchback', cat:'veh-auto', name:'Hatchback', code:'V', svg:'<rect x="-30" y="-16" width="60" height="32" rx="7" fill="ATTR_COLOR" stroke="#111827" stroke-width="2"/><path d="M-14 -12H18L10 12H-14Z" fill="#c7e6f8"/><rect x="23" y="-13" width="5" height="4" rx="1" fill="#fef08a"/><rect x="23" y="9" width="5" height="4" rx="1" fill="#fef08a"/><rect x="-28" y="-13" width="3" height="5" fill="#ef4444"/><rect x="-28" y="8" width="3" height="5" fill="#ef4444"/>' },
+    { id:'car_coupe', cat:'veh-auto', name:'Coupé', code:'V', svg:'<path d="M-32 -15 Q0 -18 34 -15 Q36 0 34 15 Q0 18 -32 15 Z" fill="ATTR_COLOR" stroke="#0f172a" stroke-width="2"/><rect x="-10" y="-12" width="25" height="24" rx="4" fill="#93c5fd"/><path d="M-28 -11L-24 -11 M-28 11L-24 11" stroke="#ef4444" stroke-width="3"/>' },
+    { id:'car_wagon', cat:'veh-auto', name:'Familiar', code:'V', svg:'<rect x="-38" y="-17" width="76" height="34" rx="6" fill="ATTR_COLOR" stroke="#1e293b" stroke-width="2"/><rect x="-28" y="-13" width="48" height="26" rx="3" fill="#bae6fd"/><line x1="-38" y1="-10" x2="36" y2="-10" stroke="#94a3b8" stroke-width="1"/><line x1="-38" y1="10" x2="36" y2="10" stroke="#94a3b8" stroke-width="1"/>' },
+    { id:'car_suv', cat:'veh-auto', name:'SUV', code:'V', svg:'<rect x="-36" y="-19" width="72" height="38" rx="8" fill="ATTR_COLOR" stroke="#0f172a" stroke-width="2"/><rect x="-20" y="-15" width="40" height="30" rx="4" fill="#93c5fd"/><rect x="-34" y="-17" width="10" height="3" fill="#334155"/><rect x="-34" y="14" width="10" height="3" fill="#334155"/><circle cx="-34" cy="0" r="5" fill="#1e293b"/>' },
+    { id:'car_4x4', cat:'veh-auto', name:'Camioneta 4x4', code:'V', svg:'<rect x="-38" y="-20" width="76" height="40" rx="6" fill="ATTR_COLOR" stroke="#1e293b" stroke-width="2"/><rect x="-18" y="-16" width="38" height="32" rx="4" fill="#7dd3fc"/><rect x="-35" y="-18" width="8" height="34" fill="#334155"/><circle cx="32" cy="-14" r="3" fill="#fef08a"/><circle cx="32" cy="14" r="3" fill="#fef08a"/>' },
+    { id:'car_pickup', cat:'veh-auto', name:'Pick-up', code:'V', svg:'<rect x="-40" y="-18" width="80" height="36" rx="5" fill="ATTR_COLOR" stroke="#0f172a" stroke-width="2"/><rect x="-38" y="-15" width="32" height="30" fill="#475569"/><rect x="-4" y="-15" width="26" height="30" rx="4" fill="#93c5fd"/><circle cx="34" cy="-14" r="3" fill="#fef08a"/><circle cx="34" cy="14" r="3" fill="#fef08a"/>' },
+    { id:'car_van', cat:'veh-auto', name:'Utilitario', code:'V', svg:'<rect x="-34" y="-17" width="68" height="34" rx="6" fill="ATTR_COLOR" stroke="#334155" stroke-width="2"/><rect x="4" y="-14" width="22" height="28" rx="3" fill="#bae6fd"/><rect x="-30" y="-14" width="30" height="28" fill="#e2e8f0" opacity="0.3"/>' },
+    { id:'car_furgon', cat:'veh-auto', name:'Furgón', code:'V', svg:'<rect x="-42" y="-18" width="84" height="36" rx="5" fill="ATTR_COLOR" stroke="#1e293b" stroke-width="2"/><rect x="14" y="-15" width="22" height="30" rx="3" fill="#7dd3fc"/><line x1="-20" y1="-18" x2="-20" y2="18" stroke="#64748b" stroke-width="1.5"/>' },
+
+    // 2. TRANSPORTE PÚBLICO Y CARGA
+    { id:'bus', cat:'veh-heavy', name:'Colectivo Urbano', code:'C', svg:'<rect x="-65" y="-20" width="130" height="40" rx="6" fill="ATTR_COLOR" stroke="#0f172a" stroke-width="2"/><rect x="40" y="-17" width="18" height="34" rx="2" fill="#7dd3fc"/><rect x="-58" y="-18" width="90" height="4" fill="#94a3b8"/><rect x="-58" y="14" width="90" height="4" fill="#94a3b8"/>' },
+    { id:'minibus', cat:'veh-heavy', name:'Minibús', code:'C', svg:'<rect x="-45" y="-18" width="90" height="36" rx="6" fill="ATTR_COLOR" stroke="#1e293b" stroke-width="2"/><rect x="22" y="-15" width="16" height="30" rx="2" fill="#bae6fd"/><rect x="-38" y="-16" width="55" height="4" fill="#94a3b8"/><rect x="-38" y="12" width="55" height="4" fill="#94a3b8"/>' },
+    { id:'truck_rigid', cat:'veh-heavy', name:'Camión Rígido', code:'C', svg:'<rect x="-50" y="-19" width="60" height="38" rx="2" fill="#94a3b8" stroke="#334155" stroke-width="2"/><rect x="12" y="-17" width="32" height="34" rx="4" fill="ATTR_COLOR" stroke="#0f172a" stroke-width="2"/><rect x="26" y="-14" width="12" height="28" fill="#bae6fd"/>' },
+    { id:'truck_cargo', cat:'veh-heavy', name:'Camión Carga', code:'C', svg:'<rect x="-60" y="-20" width="75" height="40" fill="#64748b" stroke="#1e293b" stroke-width="2"/><rect x="17" y="-18" width="30" height="36" rx="4" fill="ATTR_COLOR" stroke="#0f172a" stroke-width="2"/><rect x="30" y="-14" width="12" height="28" fill="#bae6fd"/>' },
+    { id:'truck_semi', cat:'veh-heavy', name:'Semirremolque', code:'C', svg:'<rect x="-70" y="-20" width="90" height="40" fill="#e2e8f0" stroke="#334155" stroke-width="2"/><rect x="22" y="-17" width="28" height="34" rx="4" fill="ATTR_COLOR" stroke="#0f172a" stroke-width="2"/><circle cx="20" cy="0" r="4" fill="#475569"/>' },
+    { id:'truck_trailer', cat:'veh-heavy', name:'Con Acoplado', code:'C', svg:'<rect x="-80" y="-18" width="50" height="36" fill="#cbd5e1" stroke="#334155" stroke-width="2"/><line x1="-28" y1="0" x2="-20" y2="0" stroke="#000" stroke-width="4"/><rect x="-18" y="-18" width="50" height="36" fill="#cbd5e1" stroke="#334155" stroke-width="2"/><rect x="34" y="-16" width="24" height="32" rx="3" fill="ATTR_COLOR"/>' },
+    { id:'truck_tanker', cat:'veh-heavy', name:'Camión Cisterna', code:'C', svg:'<rect x="-65" y="-18" width="80" height="36" rx="16" fill="#e2e8f0" stroke="#475569" stroke-width="2"/><rect x="17" y="-16" width="28" height="32" rx="4" fill="ATTR_COLOR" stroke="#0f172a" stroke-width="2"/><circle cx="-20" cy="0" r="6" fill="#94a3b8"/><circle cx="10" cy="0" r="6" fill="#94a3b8"/>' },
+
+    // 3. VEHÍCULOS ESPECIALES
+    { id:'ambulance', cat:'veh-special', name:'Ambulancia', code:'AMB', svg:'<rect x="-40" y="-18" width="80" height="36" rx="6" fill="#ffffff" stroke="#dc2626" stroke-width="2"/><rect x="18" y="-15" width="16" height="30" rx="3" fill="#93c5fd"/><path d="M-15 -6H-5V-11H5V-6H15V4H5V9H-5V4H-15Z" fill="#dc2626"/><rect x="2" y="-16" width="6" height="6" fill="#3b82f6"/><rect x="2" y="10" width="6" height="6" fill="#3b82f6"/>' },
+    { id:'police', cat:'veh-special', name:'Patrullero', code:'PAT', svg:'<rect x="-35" y="-17" width="70" height="34" rx="8" fill="#1e293b" stroke="#000" stroke-width="2"/><rect x="-12" y="-17" width="24" height="34" fill="#ffffff"/><rect x="-10" y="-13" width="20" height="26" rx="4" fill="#93c5fd"/><rect x="-2" y="-14" width="4" height="6" fill="#ef4444"/><rect x="-2" y="8" width="4" height="6" fill="#3b82f6"/>' },
+    { id:'fire', cat:'veh-special', name:'Bomberos', code:'BOMB', svg:'<rect x="-55" y="-20" width="110" height="40" rx="4" fill="#dc2626" stroke="#7f1d1d" stroke-width="2"/><rect x="30" y="-17" width="18" height="34" rx="2" fill="#7dd3fc"/><rect x="-45" y="-8" width="60" height="16" fill="#94a3b8"/><circle cx="20" cy="-16" r="4" fill="#3b82f6"/><circle cx="20" cy="16" r="4" fill="#3b82f6"/>' },
+    { id:'taxi', cat:'veh-special', name:'Taxi', code:'T', svg:'<rect x="-34" y="-16" width="68" height="32" rx="7" fill="#facc15" stroke="#000" stroke-width="2"/><rect x="-10" y="-16" width="20" height="32" fill="#000000"/><rect x="-14" y="-12" width="28" height="24" rx="4" fill="#bae6fd"/><rect x="-4" y="-4" width="8" height="8" fill="#facc15" stroke="#000"/>' },
+    { id:'tow', cat:'veh-special', name:'Grúa', code:'G', svg:'<rect x="-45" y="-18" width="55" height="36" fill="#f97316" stroke="#c2410c" stroke-width="2"/><path d="M-40 0 L-65 0" stroke="#475569" stroke-width="5"/><rect x="12" y="-16" width="26" height="32" rx="4" fill="ATTR_COLOR"/><rect x="22" y="-13" width="10" height="26" fill="#bae6fd"/>' },
+    { id:'service', cat:'veh-special', name:'Asistencia Vial', code:'A', svg:'<rect x="-38" y="-17" width="76" height="34" rx="6" fill="#f59e0b" stroke="#78350f" stroke-width="2"/><rect x="14" y="-14" width="18" height="28" fill="#bae6fd"/><path d="M-30 -12 L-20 -12 L-26 12 L-36 12 Z" fill="#000"/><path d="M-10 -12 L0 -12 L-6 12 L-16 12 Z" fill="#000"/>' },
+
+    // 4. MOTOVEHÍCULOS Y LIVIANOS
+    { id:'moto', cat:'veh-moto', name:'Motocicleta', code:'M', svg:'<circle cx="-16" cy="0" r="6" fill="#111827"/><circle cx="16" cy="0" r="6" fill="#111827"/><path d="M-16 0 L-4 -8 L6 0 H16" fill="none" stroke="ATTR_COLOR" stroke-width="4" stroke-linecap="round"/><circle cx="2" cy="-8" r="4" fill="#334155"/>' },
+    { id:'scooter', cat:'veh-moto', name:'Scooter', code:'M', svg:'<circle cx="-14" cy="0" r="5" fill="#111827"/><circle cx="14" cy="0" r="5" fill="#111827"/><path d="M-14 0 H-4 V-6 H6 V0 H14" fill="none" stroke="ATTR_COLOR" stroke-width="5"/><circle cx="6" cy="-8" r="3" fill="#94a3b8"/>' },
+    { id:'moped', cat:'veh-moto', name:'Ciclomotor', code:'M', svg:'<circle cx="-14" cy="0" r="5" fill="#111827"/><circle cx="14" cy="0" r="5" fill="#111827"/><line x1="-14" y1="0" x2="14" y2="0" stroke="ATTR_COLOR" stroke-width="3"/><circle cx="0" cy="-5" r="3" fill="#64748b"/>' },
+    { id:'quad', cat:'veh-moto', name:'Cuatriciclo', code:'Q', svg:'<rect x="-18" y="-15" width="36" height="30" rx="4" fill="ATTR_COLOR" stroke="#000" stroke-width="1.5"/><rect x="-16" y="-17" width="8" height="6" fill="#000"/><rect x="-16" y="11" width="8" height="6" fill="#000"/><rect x="8" y="-17" width="8" height="6" fill="#000"/><rect x="8" y="11" width="8" height="6" fill="#000"/>' },
+    { id:'bike', cat:'veh-moto', name:'Bicicleta', code:'B', svg:'<circle cx="-14" cy="0" r="6" fill="none" stroke="#111827" stroke-width="2"/><circle cx="14" cy="0" r="6" fill="none" stroke="#111827" stroke-width="2"/><path d="M-14 0 L-2 -10 L6 0 H-14 L2 0 L10 -10 L14 0" fill="none" stroke="ATTR_COLOR" stroke-width="2.5"/>' },
+    { id:'ebike', cat:'veh-moto', name:'Bici Eléctrica', code:'BE', svg:'<circle cx="-14" cy="0" r="6" fill="none" stroke="#111827" stroke-width="2"/><circle cx="14" cy="0" r="6" fill="none" stroke="#111827" stroke-width="2"/><path d="M-14 0 L-2 -10 L6 0 H-14 L2 0 L10 -10 L14 0" fill="none" stroke="#06b6d4" stroke-width="3"/><rect x="-4" y="-4" width="8" height="6" fill="#facc15"/>' },
+
+    // 5. PERSONAS
+    { id:'pedestrian_walk', cat:'persons', name:'Peatón Caminando', code:'P', svg:'<circle cx="0" cy="-6" r="6" fill="#7c3aed"/><path d="M0 0 L-8 14 M0 0 L8 14 M0 0 L0 10 M0 10 L-6 22 M0 10 L6 22" stroke="#7c3aed" stroke-width="3.5" stroke-linecap="round"/>' },
+    { id:'pedestrian_stop', cat:'persons', name:'Peatón Detenido', code:'P', svg:'<circle cx="0" cy="0" r="6" fill="#7c3aed"/><path d="M-8 0 H8 M0 -8 V8" stroke="#7c3aed" stroke-width="4" stroke-linecap="round"/>' },
+    { id:'person_injured', cat:'persons', name:'Persona Lesionada', code:'P', svg:'<circle cx="-6" cy="-6" r="5" fill="#dc2626"/><path d="M-6 -1 L-2 10 L10 14 M-2 10 L6 2" stroke="#dc2626" stroke-width="3.5" stroke-linecap="round"/>' },
+    { id:'person_lying', cat:'persons', name:'Persona Tendida', code:'P', svg:'<circle cx="-14" cy="0" r="5" fill="#dc2626"/><path d="M-9 0 H16 M-2 0 L-6 8 M4 0 L8 8" stroke="#dc2626" stroke-width="3" stroke-linecap="round"/>' },
+    { id:'cyclist', cat:'persons', name:'Ciclista', code:'P', svg:'<circle cx="0" cy="0" r="5" fill="#16a34a"/><path d="M-12 0 H12 M-6 -8 L6 -8 M0 -8 V8" stroke="#16a34a" stroke-width="2.5"/>' },
+    { id:'motorcyclist', cat:'persons', name:'Motociclista', code:'P', svg:'<circle cx="0" cy="0" r="6" fill="#2563eb"/><path d="M-10 -4 L10 -4 M-8 4 L8 4" stroke="#1e40af" stroke-width="3.5"/>' },
+    { id:'driver', cat:'persons', name:'Conductor', code:'P', svg:'<circle cx="0" cy="-4" r="5" fill="#475569"/><path d="M-8 6 Q0 0 8 6" fill="none" stroke="#475569" stroke-width="3"/>' },
+    { id:'police_officer', cat:'persons', name:'Personal Policial', code:'POL', svg:'<circle cx="0" cy="-6" r="6" fill="#1e3a8a"/><path d="M-8 4 H8 M0 0 V14" stroke="#1e3a8a" stroke-width="4"/><polygon points="-4,-12 4,-12 6,-8 -6,-8" fill="#facc15"/>' },
+    { id:'emergency_staff', cat:'persons', name:'Emergencias', code:'EMG', svg:'<circle cx="0" cy="-6" r="6" fill="#ea580c"/><path d="M-8 4 H8 M0 0 V14" stroke="#ea580c" stroke-width="4"/><rect x="-5" y="-3" width="10" height="3" fill="#fff"/>' },
+    { id:'witness', cat:'persons', name:'Testigo', code:'TST', svg:'<circle cx="0" cy="-5" r="5" fill="#0284c7"/><path d="M-6 4 C-6 0 6 0 6 4" fill="none" stroke="#0284c7" stroke-width="3"/>' },
+
+    // 6. SEGURIDAD VIAL
+    { id:'cone', cat:'safety', name:'Cono Vial', code:'C', svg:'<path d="M0 -16 L-10 10 H10 Z" fill="#f97316" stroke="#9a3412" stroke-width="1.5"/><path d="M-6 0 H6" stroke="#fff" stroke-width="3"/><rect x="-14" y="10" width="28" height="4" fill="#7c2d12"/>' },
+    { id:'barrier', cat:'safety', name:'Barrera Contención', code:'BAR', svg:'<rect x="-25" y="-6" width="50" height="12" fill="#ef4444" stroke="#991b1b" stroke-width="1.5"/><path d="M-20 -6 L-10 6 M0 -6 L10 6 M15 -6 L25 6" stroke="#fff" stroke-width="3"/>' },
+    { id:'fence', cat:'safety', name:'Valla Policial', code:'VAL', svg:'<rect x="-24" y="-5" width="48" height="10" fill="#facc15" stroke="#854d0e" stroke-width="1"/><text x="0" y="3" font-size="7" font-weight="bold" text-anchor="middle" fill="#000">POLICIA</text>' },
+    { id:'tape', cat:'safety', name:'Cinta Peligro', code:'CIN', svg:'<line x1="-30" y1="0" x2="30" y2="0" stroke="#facc15" stroke-width="6" stroke-dasharray="6 4"/><line x1="-30" y1="0" x2="30" y2="0" stroke="#000" stroke-width="6" stroke-dasharray="0 6 4 0"/>' },
+    { id:'sign_stop', cat:'safety', name:'Señal PARE', code:'S', svg:'<polygon points="0,-16 11,-11 16,0 11,11 0,16 -11,11 -16,0 -11,-11" fill="#dc2626" stroke="#fff" stroke-width="1.5"/><text x="0" y="4" font-size="8" font-weight="900" text-anchor="middle" fill="#fff">PARE</text>' },
+    { id:'sign_yield', cat:'safety', name:'Ceda el Paso', code:'S', svg:'<polygon points="0,14 -15,-12 15,-12" fill="#fff" stroke="#dc2626" stroke-width="3"/><polygon points="0,8 -8,-7 8,-7" fill="#dc2626"/>' },
+    { id:'sign_wrongway', cat:'safety', name:'Contramano', code:'S', svg:'<circle cx="0" cy="0" r="14" fill="#dc2626" stroke="#fff" stroke-width="1.5"/><rect x="-10" y="-3" width="20" height="6" fill="#fff"/>' },
+    { id:'sign_speed', cat:'safety', name:'Velocidad Máx', code:'S', svg:'<circle cx="0" cy="0" r="14" fill="#fff" stroke="#dc2626" stroke-width="3"/><text x="0" y="4" font-size="10" font-weight="bold" text-anchor="middle" fill="#000">40</text>' },
+    { id:'traffic_light', cat:'safety', name:'Semáforo', code:'SEM', svg:'<rect x="-8" y="-20" width="16" height="40" rx="4" fill="#1e293b"/><circle cx="0" cy="-12" r="4" fill="#ef4444"/><circle cx="0" cy="0" r="4" fill="#facc15"/><circle cx="0" cy="12" r="4" fill="#22c55e"/>' },
+    { id:'sign_crosswalk', cat:'safety', name:'Cruce Peatonal', code:'S', svg:'<rect x="-14" y="-14" width="28" height="28" rx="3" fill="#2563eb"/><polygon points="0,-10 -10,8 10,8" fill="#fff"/><rect x="-6" y="2" width="12" height="2" fill="#2563eb"/>' },
+    { id:'sign_curve', cat:'safety', name:'Señal Curva', code:'S', svg:'<rect x="-13" y="-13" width="26" height="26" rx="3" fill="#facc15" transform="rotate(45)" stroke="#000" stroke-width="1"/><path d="M-4 6 V-2 Q-4 -6 2 -6 H6" fill="none" stroke="#000" stroke-width="2.5"/>' },
+    { id:'sign_warning', cat:'safety', name:'Peligro Genérico', code:'S', svg:'<polygon points="0,-14 -14,10 14,10" fill="#facc15" stroke="#000" stroke-width="1.5"/><text x="0" y="7" font-size="12" font-weight="bold" text-anchor="middle" fill="#000">!</text>' },
+    { id:'sign_post', cat:'safety', name:'Poste Señal', code:'PST', svg:'<circle cx="0" cy="0" r="4" fill="#64748b" stroke="#334155" stroke-width="1.5"/><line x1="-12" y1="0" x2="12" y2="0" stroke="#475569" stroke-width="2"/>' },
+    { id:'light_pole', cat:'safety', name:'Luminaria', code:'LUM', svg:'<circle cx="0" cy="0" r="6" fill="#fef08a" stroke="#ca8a04" stroke-width="2"/><circle cx="0" cy="0" r="14" fill="none" stroke="#fde047" stroke-width="1" stroke-dasharray="2 2"/>' },
+
+    // 7. ELEMENTOS DEL ESCENARIO
+    { id:'tree', cat:'environment', name:'Árbol', code:'ARB', svg:'<circle cx="0" cy="0" r="18" fill="#4d9b55" stroke="#28633b" stroke-width="2"/><circle cx="-5" cy="-5" r="8" fill="#5fb568" opacity="0.5"/><path d="M0 15 V24" stroke="#795548" stroke-width="4"/>' },
+    { id:'palm', cat:'environment', name:'Palmera', code:'PAL', svg:'<path d="M0 0 L-18 -12 M0 0 L18 -12 M0 0 L-20 6 M0 0 L20 6 M0 0 L0 -20" stroke="#15803d" stroke-width="4" stroke-linecap="round"/><circle cx="0" cy="0" r="4" fill="#78350f"/>' },
+    { id:'planter', cat:'environment', name:'Cantero', code:'CAN', svg:'<rect x="-25" y="-12" width="50" height="24" rx="4" fill="#15803d" stroke="#78350f" stroke-width="2"/><circle cx="-10" cy="0" r="4" fill="#f43f5e"/><circle cx="10" cy="0" r="4" fill="#facc15"/>' },
+    { id:'column', cat:'environment', name:'Columna', code:'COL', svg:'<rect x="-8" y="-8" width="16" height="16" rx="2" fill="#64748b" stroke="#1e293b" stroke-width="2"/>' },
+    { id:'utility_pole', cat:'environment', name:'Poste Luz/Cable', code:'PST', svg:'<circle cx="0" cy="0" r="5" fill="#78350f"/><line x1="-15" y1="0" x2="15" y2="0" stroke="#78350f" stroke-width="2"/><line x1="0" y1="-15" x2="0" y2="15" stroke="#78350f" stroke-width="2"/>' },
+    { id:'tree_fallen', cat:'environment', name:'Árbol Caído', code:'ARB', svg:'<rect x="-30" y="-4" width="60" height="8" rx="3" fill="#78350f"/><circle cx="-25" cy="0" r="14" fill="#15803d" opacity="0.8"/>' },
+    { id:'bus_stop', cat:'environment', name:'Parada Colectivo', code:'PAR', svg:'<rect x="-20" y="-8" width="40" height="16" rx="2" fill="#0284c7" opacity="0.6" stroke="#0369a1" stroke-width="1.5"/><text x="0" y="4" font-size="9" font-weight="bold" text-anchor="middle" fill="#fff">BUS</text>' },
+    { id:'bench', cat:'environment', name:'Banco', code:'BNC', svg:'<rect x="-15" y="-5" width="30" height="10" fill="#b45309" stroke="#78350f" stroke-width="1"/>' },
+    { id:'container', cat:'environment', name:'Contenedor', code:'CNT', svg:'<rect x="-20" y="-12" width="40" height="24" rx="2" fill="#15803d" stroke="#0f766e" stroke-width="2"/><line x1="0" y1="-12" x2="0" y2="12" stroke="#0f5132" stroke-width="1.5"/>' },
+    { id:'hydrant', cat:'environment', name:'Hidrante', code:'HID', svg:'<circle cx="0" cy="0" r="7" fill="#dc2626" stroke="#7f1d1d" stroke-width="2"/><rect x="-9" y="-2" width="18" height="4" fill="#dc2626"/>' },
+    { id:'debris', cat:'environment', name:'Escombros', code:'ESC', svg:'<path d="M-10 -5 L-2 -10 L8 -6 L12 4 L0 10 L-12 3 Z" fill="#94a3b8" stroke="#475569" stroke-width="1"/>' },
+    { id:'wreckage', cat:'environment', name:'Restos Vehículo', code:'RST', svg:'<path d="M-12 -8 L4 -12 L14 -2 L6 10 L-10 6 Z" fill="#64748b" stroke="#0f172a" stroke-width="1.5"/><line x1="-5" y1="-5" x2="5" y2="5" stroke="#ef4444" stroke-width="2"/>' },
+    { id:'glass', cat:'environment', name:'Vidrios Restos', code:'VID', svg:'<path d="M-8 -6 L-2 -8 L4 -4 L2 4 L-6 6 Z M6 -8 L10 -4 L6 0 Z M-10 2 L-6 8 L-12 6 Z" fill="#bae6fd" stroke="#38bdf8" stroke-width="0.8"/>' },
+    { id:'spill', cat:'environment', name:'Derrame Fluido', code:'DER', svg:'<path d="M-15 -5 C-10 -15 10 -10 15 -2 C20 10 0 15 -10 10 C-18 8 -20 0 -15 -5 Z" fill="#334155" opacity="0.75"/>' },
+    { id:'detached_parts', cat:'environment', name:'Objetos Desprend.', code:'OBJ', svg:'<circle cx="-5" cy="-3" r="3" fill="#ea580c"/><rect x="2" y="1" width="6" height="5" fill="#475569"/>' },
+    { id:'impact_marks', cat:'environment', name:'Marcas Impacto', code:'IMP', svg:'<path d="M-10 0 L10 0 M0 -10 V10 M-7 -7 L7 7 M-7 7 L7 -7" stroke="#dc2626" stroke-width="2"/>' },
+
+    // 8. RECONSTRUCCIÓN TÉCNICA
+    { id:'impact', cat:'technical', name:'Punto de Impacto', code:'PI', svg:'<circle cx="0" cy="0" r="13" fill="#f59e0b" stroke="#92400e" stroke-width="2"/><path d="M-20 0 H20 M0 -20 V20" stroke="#7c2d12" stroke-width="2"/>' },
+    { id:'final_pos', cat:'technical', name:'Posición Final', code:'PF', svg:'<rect x="-25" y="-14" width="50" height="28" rx="4" fill="none" stroke="#dc2626" stroke-width="2" stroke-dasharray="4 3"/><text x="0" y="4" font-size="10" font-weight="bold" text-anchor="middle" fill="#dc2626">POS. FINAL</text>' },
+    { id:'brake_mark', cat:'technical', name:'Huella Frenado', code:'HF', svg:'<line x1="-25" y1="0" x2="25" y2="0" stroke="#d97706" stroke-width="5" stroke-dasharray="8 4"/>' },
+    { id:'skid_mark', cat:'technical', name:'Huella Derrape', code:'HD', svg:'<path d="M-25 -5 Q 0 10 25 -5" fill="none" stroke="#b45309" stroke-width="4" stroke-dasharray="4 2"/>' },
+    { id:'traj_prev', cat:'technical', name:'Trayect. Previa', code:'TPR', svg:'<line x1="-30" y1="0" x2="30" y2="0" stroke="#2563eb" stroke-width="2.5" stroke-dasharray="6 4" marker-end="url(#arrowHead)"/>' },
+    { id:'traj_post', cat:'technical', name:'Trayect. Posterior', code:'TPO', svg:'<line x1="-30" y1="0" x2="30" y2="0" stroke="#dc2626" stroke-width="2.5" stroke-dasharray="3 3" marker-end="url(#arrowHead)"/>' },
+    { id:'dir_flow', cat:'technical', name:'Dirección Circul.', code:'DIR', svg:'<line x1="-20" y1="0" x2="20" y2="0" stroke="#16a34a" stroke-width="3" marker-end="url(#arrowHead)"/>' },
+    { id:'dir_march', cat:'technical', name:'Sentido Marcha', code:'SEN', svg:'<path d="M-15 0 L15 0 M5 -7 L15 0 L5 7" fill="none" stroke="#0f172a" stroke-width="2.5"/>' },
+    { id:'zone_collision', cat:'technical', name:'Zona Colisión', code:'ZC', svg:'<ellipse cx="0" cy="0" rx="25" ry="15" fill="#fef08a" opacity="0.5" stroke="#eab308" stroke-width="2" stroke-dasharray="4 2"/>' },
+    { id:'zone_drag', cat:'technical', name:'Zona Arrastre', code:'ZA', svg:'<rect x="-25" y="-10" width="50" height="20" rx="3" fill="#fed7aa" opacity="0.6" stroke="#f97316" stroke-width="1.5" stroke-dasharray="3 3"/>' },
+    { id:'zone_dispersion', cat:'technical', name:'Área Dispersión', code:'AD', svg:'<circle cx="0" cy="0" r="22" fill="#e2e8f0" opacity="0.5" stroke="#64748b" stroke-width="1.5" stroke-dasharray="2 2"/>' },
+    { id:'ref_point', cat:'technical', name:'Punto Ref. Fijo', code:'PR', svg:'<rect x="-8" y="-8" width="16" height="16" fill="#0f172a"/><circle cx="0" cy="0" r="5" fill="#fff"/><circle cx="0" cy="0" r="2" fill="#dc2626"/>' },
+    { id:'measure', cat:'technical', name:'Línea Medición', code:'MED', svg:'<line x1="-25" y1="0" x2="25" y2="0" stroke="#0f172a" stroke-width="2" marker-start="url(#measureHead)" marker-end="url(#measureHead)"/>' },
+    { id:'arrow_orient', cat:'technical', name:'Norte / Orientac.', code:'N', svg:'<circle cx="0" cy="0" r="14" fill="#fff" stroke="#0f172a" stroke-width="2"/><path d="M0 -12 L5 2 L0 0 L-5 2 Z" fill="#dc2626"/><text x="0" y="11" font-size="8" font-weight="bold" text-anchor="middle" fill="#0f172a">N</text>' },
+    { id:'coords', cat:'technical', name:'Coordenadas GPS', code:'GPS', svg:'<path d="M-12 0 H12 M0 -12 V12" stroke="#2563eb" stroke-width="1.5"/><circle cx="0" cy="0" r="8" fill="none" stroke="#2563eb" stroke-width="1.5"/>' },
+    { id:'dimension', cat:'technical', name:'Cota / Distancia', code:'COT', svg:'<line x1="-20" y1="0" x2="20" y2="0" stroke="#475569" stroke-width="1.5"/><line x1="-20" y1="-6" x2="-20" y2="6" stroke="#475569" stroke-width="1.5"/><line x1="20" y1="-6" x2="20" y2="6" stroke="#475569" stroke-width="1.5"/>' },
+    { id:'line_sight', cat:'technical', name:'Línea de Visión', code:'VIS', svg:'<line x1="-30" y1="0" x2="30" y2="0" stroke="#06b6d4" stroke-width="1.5" stroke-dasharray="4 4"/><circle cx="-30" cy="0" r="3" fill="#06b6d4"/><circle cx="30" cy="0" r="3" fill="#06b6d4"/>' }
+  ];
+
+  // POPULAR LA BIBLIOTECA LATERAL
+  function renderAssetLibrary() {
+    ASSET_DEFINITIONS.forEach(def => {
+      const targetContainer = document.getElementById('list-' + def.cat);
+      if (!targetContainer) return;
+
+      const btn = document.createElement('button');
+      btn.className = 'asset';
+      btn.dataset.asset = def.id;
+      btn.dataset.name = def.name.toLowerCase();
+      btn.dataset.cat = def.cat;
+      
+      const svgThumb = def.svg.replace(/ATTR_COLOR/g, '#2563eb');
+      btn.innerHTML = `<svg viewBox="-45 -25 90 50">${svgThumb}</svg><span class="asset-title">${def.name}</span>`;
+      
+      btn.addEventListener('click', () => {
+        const r = svg.getBoundingClientRect();
+        insertAsset(def.id, 550 + (Math.random() - .5) * 120, 350 + (Math.random() - .5) * 100);
+        activate('select');
+        setStatus('Elemento agregado. Arrastralo para ubicarlo.');
+      });
+
+      targetContainer.appendChild(btn);
+    });
+  }
+
+  // FILTRADO Y BÚSQUEDA EN TIEMPO REAL
+  function setupSearchAndFilters() {
+    const searchInput = $('assetSearch');
+    const pills = document.querySelectorAll('.cat-pill');
+    const groups = document.querySelectorAll('.cat-group');
+
+    function filterAssets() {
+      const query = searchInput.value.toLowerCase().trim();
+      const activePill = document.querySelector('.cat-pill.active')?.dataset.filter || 'all';
+
+      document.querySelectorAll('.asset').forEach(btn => {
+        const matchesSearch = !query || btn.dataset.name.includes(query);
+        const matchesCat = (activePill === 'all') || (btn.dataset.cat === activePill);
+        
+        if (matchesSearch && matchesCat) {
+          btn.style.display = 'flex';
+        } else {
+          btn.style.display = 'none';
+        }
+      });
+
+      // Ocultar acordeones sin elementos visibles
+      groups.forEach(group => {
+        const cat = group.dataset.cat;
+        const visibleChild = group.querySelector(`.asset[style*="display: flex"]`);
+        if (activePill !== 'all' && cat !== activePill) {
+          group.style.display = 'none';
+        } else if (query && !visibleChild) {
+          group.style.display = 'none';
+        } else {
+          group.style.display = 'block';
+          if (query) {
+            const collapseEl = group.querySelector('.accordion-collapse');
+            if (collapseEl && !collapseEl.classList.contains('show')) {
+              new bootstrap.Collapse(collapseEl, { toggle: true });
+            }
+          }
+        }
+      });
+    }
+
+    searchInput.addEventListener('input', filterAssets);
+
+    pills.forEach(pill => {
+      pill.addEventListener('click', () => {
+        pills.forEach(p => p.classList.remove('active'));
+        pill.classList.add('active');
+        filterAssets();
+      });
+    });
+  }
+
+  // --- HISTORIAL DE CAMBIOS (UNDO / REDO) ---
+  let history=[], historyIndex=-1, restoringHistory=false, historyTimer=null;
+  const historyLimit=80;
+
+  function historySnapshot(){
+    return {
+      roads:roads.innerHTML, draw:draw.innerHTML, objects:objects.innerHTML,
+      background:bgLayer.innerHTML, objectCount:{...objectCount},
+      metadata:['caseNo','caseDate','caseTime','casePlace','caseUnit','caseNotes'].reduce((o,id)=>(o[id]=$(id).value,o),{})
+    };
+  }
+  function sameSnapshot(a,b){return a && b && JSON.stringify(a)===JSON.stringify(b)}
+  function describeChange(){
+    const t=tool;
+    return ({select:'Selección',road:'Agregar calle',arrow:'Agregar trayectoria',measure:'Agregar medición',impact:'Agregar punto de impacto',brake:'Agregar huella',text:'Agregar referencia',erase:'Eliminar elemento'})[t] || 'Modificar croquis';
+  }
+  function refreshHistoryUI(){
+    const canUndo=historyIndex>0, canRedo=historyIndex<history.length-1;
+    ['undoBtn','undoPanelBtn'].forEach(id=>$(id).disabled=!canUndo);
+    ['redoBtn','redoPanelBtn'].forEach(id=>$(id).disabled=!canRedo);
+    $('historyCount').textContent=history.length+'';
+    const list=$('historyList'); list.innerHTML='';
+    history.forEach((entry,i)=>{
+      const b=document.createElement('button');
+      b.type='button';
+      b.className='btn btn-sm w-100 text-start mb-1 '+(i===historyIndex?'btn-danger':'btn-outline-secondary');
+      b.innerHTML=`<span class="me-1">${i===0?'●':i===historyIndex?'▶':'○'}</span>${escapeHistoryText(entry.name)}<small class="d-block opacity-75">Paso ${i+1}${i===historyIndex?' · actual':''}</small>`;
+      b.disabled=i===historyIndex;
+      b.addEventListener('click',()=>restoreHistory(i));
+      list.appendChild(b);
+    });
+    if(!history.length)list.innerHTML='<div class="small text-secondary">Sin acciones registradas.</div>';
+    list.scrollTop=list.scrollHeight;
+  }
+  function escapeHistoryText(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+  function pushHistory(name){
+    if(restoringHistory)return;
+    const snap=historySnapshot();
+    if(sameSnapshot(history[historyIndex]?.state,snap))return;
+    history=history.slice(0,historyIndex+1);
+    history.push({name:name||describeChange(),state:snap});
+    if(history.length>historyLimit)history.shift();
+    historyIndex=history.length-1;
+    refreshHistoryUI();
+  }
+  function scheduleHistory(name){
+    if(restoringHistory)return;
+    clearTimeout(historyTimer);
+    historyTimer=setTimeout(()=>pushHistory(name||describeChange()),220);
+  }
+  function restoreHistory(index){
+    if(index<0||index>=history.length)return;
+    restoringHistory=true;
+    const s=history[index].state;
+    roads.innerHTML=s.roads; draw.innerHTML=s.draw; objects.innerHTML=s.objects; bgLayer.innerHTML=s.background;
+    objectCount=Object.assign({},s.objectCount);
+    Object.entries(s.metadata).forEach(([id,value])=>$(id).value=value);
+    objects.querySelectorAll('.object').forEach(wire);
+    draw.querySelectorAll('.object').forEach(wire);
+    select(null); historyIndex=index; restoringHistory=false;
+    refreshHistoryUI(); setStatus('Historial restaurado: '+history[index].name);
+  }
+  function undo(){if(historyIndex>0)restoreHistory(historyIndex-1)}
+  function redo(){if(historyIndex<history.length-1)restoreHistory(historyIndex+1)}
+  $('undoBtn').addEventListener('click',undo);$('undoPanelBtn').addEventListener('click',undo);
+  $('redoBtn').addEventListener('click',redo);$('redoPanelBtn').addEventListener('click',redo);
+
+  const historyObserver=new MutationObserver(()=>scheduleHistory());
+  [roads,draw,objects,bgLayer].forEach(layer=>historyObserver.observe(layer,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['transform','data-label','data-color','data-locked','x','y','x1','y1','x2','y2','href']}));
+  ['caseNo','caseDate','caseTime','casePlace','caseUnit','caseNotes'].forEach(id=>$(id).addEventListener('input',()=>scheduleHistory('Modificar datos: '+$(id).previousElementSibling?.textContent)));
+
+  // UTILERÍAS SVG
+  function el(tag,attrs={},parent){const n=document.createElementNS(ns,tag);Object.entries(attrs).forEach(([k,v])=>n.setAttribute(k,v));if(parent)parent.appendChild(n);return n}
+  function point(evt){const p=svg.createSVGPoint();p.x=evt.clientX;p.y=evt.clientY;const q=p.matrixTransform(svg.getScreenCTM().inverse());return {x:q.x,y:q.y}}
+  function setStatus(t){$('status').textContent=t}
+  
+  function activate(t){
+    tool=t;
+    document.querySelectorAll('[data-tool]').forEach(b=>b.classList.toggle('active',b.dataset.tool===t));
+    const hints={
+      select:'Seleccionar: arrastrá elementos · Doble clic: editar rótulo · Esc: cancelar herramienta',
+      road:'Calle manual: arrastrá para definir el eje de la calzada',
+      arrow:'Trayectoria: arrastrá desde el inicio hasta el final',
+      measure:'Medición: arrastrá entre dos puntos; se muestra distancia gráfica',
+      impact:'Punto de impacto: hacé clic en el lugar correspondiente',
+      brake:'Huella: arrastrá para marcar el tramo',
+      text:'Texto: hacé clic donde quieras colocar la referencia',
+      erase:'Borrar: hacé clic sobre el elemento que quieras quitar'
+    };
+    $('hint').textContent=hints[t]||'';
+    setStatus('Herramienta activa: '+t);
+  }
+  document.querySelectorAll('[data-tool]').forEach(b=>b.addEventListener('click',()=>activate(b.dataset.tool)));
+
+  function addLabel(g,label,x,y){
+    el('text',{x,y,fill:'#172334','font-size':14,'font-weight':700,'text-anchor':'middle','paint-order':'stroke','stroke':'#fff','stroke-width':4,'stroke-linejoin':'round'},g).textContent=label;
+  }
+
+  // --- INSERCIÓN DE ELEMENTOS VECTORIALES ---
+  function insertAsset(type, x, y) {
+    const def = ASSET_DEFINITIONS.find(d => d.id === type);
+    if (!def) return legacyAsset(type, x, y); // Retrocompatibilidad
+
+    objectCount[type] = (objectCount[type] || 0) + 1;
+    const label = def.code + objectCount[type];
+    const defaultColor = '#2563eb';
+
+    const g = el('g', {
+      class: 'object selectable',
+      'data-type': type,
+      'data-label': label,
+      'data-color': defaultColor,
+      'data-locked': 'false',
+      transform: `translate(${x} ${y})`
+    }, objects);
+
+    const innerWrap = el('g', { class: 'asset-graphics' }, g);
+    innerWrap.innerHTML = def.svg.replace(/ATTR_COLOR/g, defaultColor);
+
+    addLabel(g, label, 0, 36);
+    wire(g);
+    select(g);
+    return g;
+  }
+
+  // Retrocompatibilidad con proyectos guardados antiguos (car, moto, truck, etc.)
+  function legacyAsset(type, x, y) {
+    objectCount[type] = (objectCount[type] || 0) + 1;
+    const label = (({car:'V',moto:'M',truck:'C',bike:'B',person:'P',cone:'C',tree:'R',sign:'S'})[type]||'E') + objectCount[type];
+    const g = el('g', { class: 'object selectable', 'data-type': type, 'data-label': label, transform: `translate(${x} ${y})` }, objects);
+    
+    if (type==='car') {
+      el('rect',{x:-35,y:-17,width:70,height:34,rx:9,fill:'#2563eb',stroke:'#173c75','stroke-width':2},g);
+      el('rect',{x:-17,y:-13,width:34,height:26,rx:5,fill:'#c7e6f8',stroke:'#164e80','stroke-width':1.5},g);
+    } else {
+      el('circle',{cx:0,cy:0,r:12,fill:'#2563eb'},g);
+    }
+    addLabel(g, label, 0, 34);
+    wire(g);
+    select(g);
+    return g;
+  }
+
+  // INTERACCIONES Y SELECCIÓN
+  function wire(g){
+    g.addEventListener('pointerdown',e=>{
+      if(g.dataset.locked === 'true' && tool !== 'erase' && tool !== 'select') return;
+      if(tool==='erase'){
+        g.remove();
+        if(selected===g) selected=null;
+        refreshProps();
+        setStatus('Elemento eliminado');
+        e.stopPropagation();
+        return;
+      }
+      if(tool!=='select') return;
+      e.stopPropagation();
+      select(g);
+
+      if(g.dataset.locked === 'true') {
+        setStatus('El elemento está bloqueado. Desbloquéalo para moverlo.');
+        return;
+      }
+
+      const p=point(e);
+      const m=g.transform.baseVal.consolidate();
+      let tx=0,ty=0;
+      if(m){tx=m.matrix.e;ty=m.matrix.f}
+      drag={g,dx:p.x-tx,dy:p.y-ty};
+      g.setPointerCapture?.(e.pointerId);
+    });
+
+    g.addEventListener('dblclick',e=>{
+      e.stopPropagation();
+      select(g);
+      const v=prompt('Identificación o rótulo:', g.dataset.label||'');
+      if(v!==null){
+        g.dataset.label=v;
+        const t=g.querySelector('text');
+        if(t) t.textContent=v;
+        refreshProps();
+      }
+    });
+  }
+
+  function select(g){
+    if(selected) selected.classList.remove('selected');
+    selected=g;
+    if(g) g.classList.add('selected');
+    refreshProps();
+  }
+
+  function refreshProps(){
+    const g=selected;
+    $('selectionInfo').textContent=g?`Tipo: ${g.dataset.type||'dibujo'} · ${g.dataset.label||'sin rótulo'}${g.dataset.locked==='true'?' (Bloqueado)':''}`:'Ningún elemento seleccionado.';
+    $('objLabel').value=g?.dataset.label||'';
+    $('objColor').value=g?.dataset.color||'#2563eb';
+    
+    let r=0, s=1;
+    if(g){
+      const tr=g.getAttribute('transform')||'';
+      const mR=tr.match(/rotate\(([-\d.]+)/);
+      if(mR) r=+mR[1];
+      const mS=tr.match(/scale\(([-\d.]+)/);
+      if(mS) s=+mS[1];
+    }
+    $('objRotation').value=r;
+    $('objScale').value=Math.round(s*100);
+    
+    // Actualizar botón bloqueo
+    const isLocked = g?.dataset.locked === 'true';
+    $('lockBtn').innerHTML = isLocked ? '<i class="bi bi-unlock"></i> Desbloquear' : '<i class="bi bi-lock"></i> Bloquear';
+    $('lockBtn').classList.toggle('btn-warning', isLocked);
+  }
+
+  function updateTransform(g, dx, dy, rot, scale){
+    const tr=g.getAttribute('transform')||'';
+    const m=tr.match(/translate\(([-\d.]+)[ ,]([-.\d]+)\)/);
+    const x=m?+m[1]:0, y=m?+m[2]:0;
+    g.setAttribute('transform',`translate(${dx??x} ${dy??y}) rotate(${rot??0}) scale(${scale??1})`);
+  }
+
+  // DIBUJO EN EL CANVAS
+  svg.addEventListener('pointerdown',e=>{
+    if(e.target.closest('.object')) return;
+    const p=point(e);
+    if(tool==='select'){ select(null); return; }
+
+    if(tool==='impact'){
+      insertAsset('impact', p.x, p.y);
+      return;
+    }
+    if(tool==='text'){
+      pendingText={x:p.x, y:p.y};
+      $('newText').value='';
+      bootstrap.Modal.getOrCreateInstance($('textModal')).show();
+      return;
+    }
+    if(['road','arrow','measure','brake'].includes(tool)){
+      drawing={
+        x:p.x, y:p.y,
+        preview:el('line',{
+          x1:p.x, y1:p.y, x2:p.x, y2:p.y,
+          stroke: tool==='road'?'#64748b':tool==='brake'?'#f59e0b':'#dc2626',
+          'stroke-width': tool==='road'?54:tool==='brake'?5:2.5,
+          'stroke-linecap':'round',
+          'stroke-dasharray': tool==='road'?'':tool==='brake'?'8 5':'',
+          opacity: tool==='road'?.8:1
+        }, draw)
+      };
+    }
+  });
+
+  svg.addEventListener('pointermove',e=>{
+    const p=point(e);
+    if(drag){
+      if(drag.g.dataset.locked === 'true') return;
+      drag.g.setAttribute('transform', `translate(${p.x-drag.dx} ${p.y-drag.dy})`);
+      return;
+    }
+    if(drawing){
+      drawing.preview.setAttribute('x2',p.x);
+      drawing.preview.setAttribute('y2',p.y);
+    }
+  });
+
+  svg.addEventListener('pointerup',e=>{
+    if(drag){ drag=null; refreshProps(); return; }
+    if(!drawing) return;
+    const p=point(e), d=drawing, dx=p.x-d.x, dy=p.y-d.y, len=Math.hypot(dx,dy);
+    d.preview.remove();
+
+    if(tool==='road'){
+      const g=el('g',{class:'road'},roads);
+      el('line',{x1:d.x,y1:d.y,x2:p.x,y2:p.y,stroke:'#69717a','stroke-width':58,'stroke-linecap':'butt'},g);
+      el('line',{x1:d.x,y1:d.y,x2:p.x,y2:p.y,stroke:'#f8fafc','stroke-width':2,'stroke-dasharray':'15 12'},g);
+      el('line',{x1:d.x,y1:d.y,x2:p.x,y2:p.y,stroke:'#cbd5e1','stroke-width':1},g);
+      g.insertBefore(g.firstChild,roads.firstChild);
+      setStatus('Calzada agregada.');
+    }
+    if(tool==='arrow'&&len>5){
+      const g=el('g',{class:'object selectable','data-type':'trajectory','data-label':'Trayectoria'},draw);
+      el('line',{x1:d.x,y1:d.y,x2:p.x,y2:p.y,stroke:'#dc2626','stroke-width':3,'marker-end':'url(#arrowHead)'},g);
+      addLabel(g,'',(d.x+p.x)/2,(d.y+p.y)/2-8);
+      wire(g); select(g);
+    }
+    if(tool==='measure'&&len>5){
+      const g=el('g',{class:'object selectable','data-type':'measure','data-label':'Medición'},draw);
+      el('line',{x1:d.x,y1:d.y,x2:p.x,y2:p.y,stroke:'#0f172a','stroke-width':1.7,'marker-start':'url(#measureHead)','marker-end':'url(#measureHead)'},g);
+      const t=el('text',{x:(d.x+p.x)/2,y:(d.y+p.y)/2-8,'font-size':14,'font-weight':700,'text-anchor':'middle',fill:'#0f172a','paint-order':'stroke',stroke:'#fff','stroke-width':4},g);
+      t.textContent=(len/10).toFixed(2)+' m*';
+      wire(g); select(g);
+      setStatus('Medición gráfica agregada.');
+    }
+    if(tool==='brake'&&len>5){
+      const g=el('g',{class:'object selectable','data-type':'brake','data-label':'Huella'},draw);
+      el('line',{x1:d.x,y1:d.y,x2:p.x,y2:p.y,stroke:'#d97706','stroke-width':5,'stroke-dasharray':'8 5','stroke-linecap':'round'},g);
+      wire(g); select(g);
+    }
+    drawing=null;
+  });
+
+  // CONFIRMAR TEXTO
+  $('confirmText').addEventListener('click',()=>{
+    if(!pendingText) return;
+    const txt=$('newText').value.trim()||'Referencia';
+    const g=el('g',{class:'object selectable','data-type':'text','data-label':txt,transform:`translate(${pendingText.x} ${pendingText.y})`},draw);
+    el('text',{x:0,y:0,fill:'#172334','font-size':16,'font-weight':700,'paint-order':'stroke',stroke:'#fff','stroke-width':4},g).textContent=txt;
+    wire(g); select(g);
+    bootstrap.Modal.getInstance($('textModal')).hide();
+    pendingText=null;
+  });
+
+  // CONTROLES DE EDICIÓN DE ELEMENTOS
+  $('applyProps').onclick=()=>{
+    if(!selected) return;
+    const label=$('objLabel').value.trim();
+    const color=$('objColor').value;
+    selected.dataset.label=label;
+    selected.dataset.color=color;
+
+    const t=selected.querySelector('text');
+    if(t) t.textContent=label;
+
+    // Actualizar SVG interno con nuevo color
+    const def = ASSET_DEFINITIONS.find(d => d.id === selected.dataset.type);
+    if(def){
+      const innerWrap = selected.querySelector('.asset-graphics');
+      if(innerWrap){
+        innerWrap.innerHTML = def.svg.replace(/ATTR_COLOR/g, color);
+      }
+    } else {
+      const firstShape = selected.querySelector('rect, circle, path');
+      if(firstShape) firstShape.setAttribute('fill', color);
+    }
+
+    const tr=selected.getAttribute('transform')||'';
+    const m=tr.match(/translate\(([-\d.]+)[ ,]([-.\d]+)\)/);
+    const x=m?+m[1]:0, y=m?+m[2]:0;
+    updateTransform(selected, x, y, +$('objRotation').value, (+$('objScale').value||100)/100);
+    refreshProps();
+  };
+
+  $('clearSelection').onclick=()=>select(null);
+  
+  $('deleteBtn').onclick=()=>{
+    if(selected){
+      selected.remove();
+      select(null);
+      setStatus('Elemento eliminado');
+    }
+  };
+
+  $('rotateBtn').onclick=()=>{
+    if(selected){
+      $('objRotation').value=(+$('objRotation').value+15)%360;
+      $('applyProps').click();
+    }
+  };
+
+  $('duplicateBtn').onclick=()=>{
+    if(!selected) return;
+    const c=selected.cloneNode(true);
+    const tr=selected.getAttribute('transform')||'';
+    const m=tr.match(/translate\(([-\d.]+)[ ,]([-.\d]+)\)/);
+    c.setAttribute('transform',`translate(${(m?+m[1]:0)+25} ${(m?+m[2]:0)+25})`);
+    c.dataset.locked = 'false';
+    (selected.parentNode||objects).appendChild(c);
+    wire(c); select(c);
+  };
+
+  $('frontBtn').onclick=()=>{
+    if(selected) selected.parentNode.appendChild(selected);
+  };
+
+  $('lockBtn').onclick=()=>{
+    if(!selected) return;
+    const isLocked = selected.dataset.locked === 'true';
+    selected.dataset.locked = isLocked ? 'false' : 'true';
+    refreshProps();
+    setStatus(isLocked ? 'Elemento desbloqueado' : 'Elemento bloqueado para evitar desplazamientos');
+  };
+
+  // ESCENARIOS PREDISEÑADOS
+  function template(type){
+    roads.innerHTML=''; draw.innerHTML=''; objects.innerHTML=''; bgLayer.innerHTML='';
+    if(type==='empty') return;
+    const road=(x1,y1,x2,y2,w=90)=>{
+      const g=el('g',{},roads);
+      el('line',{x1,y1,x2,y2,stroke:'#69717a','stroke-width':w},g);
+      el('line',{x1,y1,x2,y2,stroke:'#f8fafc','stroke-width':2,'stroke-dasharray':'18 14'},g);
+    };
+    if(type==='cross'||type==='tee'){
+      road(0,360,1100,360,100);
+      road(550,0,550,type==='tee'?360:720,100);
+    }
+    if(type==='straight'){
+      road(0,360,1100,360,125);
+      el('line',{x1:0,y1:360,x2:1100,y2:360,stroke:'#fff','stroke-width':2,'stroke-dasharray':'22 16'},roads);
+    }
+    if(type==='round'){
+      el('circle',{cx:550,cy:360,r:205,fill:'#69717a'},roads);
+      el('circle',{cx:550,cy:360,r:125,fill:'#dce7d6',stroke:'#f8fafc','stroke-width':3},roads);
+      road(0,360,345,360,90);
+      road(755,360,1100,360,90);
+      road(550,0,550,155,90);
+      road(550,565,550,720,90);
+      el('circle',{cx:550,cy:360,r:125,fill:'none',stroke:'#f8fafc','stroke-width':2,'stroke-dasharray':'15 12'},roads);
+    }
+    scheduleHistory('Cargar escenario prediseñado');
+    setStatus('Escenario prediseñado cargado');
+  }
+  document.querySelectorAll('[data-template]').forEach(b=>b.addEventListener('click',()=>template(b.dataset.template)));
+
+  $('newBtn').onclick=()=>{
+    if(confirm('¿Crear un croquis nuevo? Se perderán los cambios no guardados.')){
+      template('empty');
+      Object.keys(objectCount).forEach(k=>objectCount[k]=0);
+      ['caseNo','casePlace','caseUnit','caseNotes'].forEach(id=>$(id).value='');
+      select(null);
+    }
+  };
+
+  // PERSISTENCIA Y EXPORTACIÓN
+  function metadata(){const o={};['caseNo','caseDate','caseTime','casePlace','caseUnit','caseNotes'].forEach(id=>o[id]=$(id).value);return o}
+  function saveData(){return {app:'Croquis Vial',version:2,metadata:metadata(),svg:svg.innerHTML,objectCount}}
+
+  $('saveBtn').onclick=()=>{
+    const blob=new Blob([JSON.stringify(saveData(),null,2)],{type:'application/json'});
+    download(blob,'croquis-vial-'+( $('caseNo').value||'sin-actuacion')+'.json');
+    setStatus('Proyecto guardado en archivo JSON');
+  };
+
+  $('loadBtn').onclick=()=>$('openFile').click();
+  
+  $('openFile').onchange=async e=>{
+    const f=e.target.files[0];
+    if(!f) return;
+    try{
+      const data=JSON.parse(await f.text());
+      svg.innerHTML=data.svg;
+      ['caseNo','caseDate','caseTime','casePlace','caseUnit','caseNotes'].forEach(id=>$(id).value=data.metadata?.[id]||'');
+      objectCount=Object.assign(objectCount, data.objectCount||{});
+      
+      // Re-enlazar listeners
+      svg.querySelectorAll('.object').forEach(wire);
+      select(null);
+      setStatus('Proyecto abierto correctamente');
+    }catch(err){
+      alert('No se pudo abrir el archivo. Verificá que sea un proyecto Croquis Vial válido.');
+    }
+    e.target.value='';
+  };
+
+  function download(blob,name){
+    const a=document.createElement('a');
+    a.href=URL.createObjectURL(blob);
+    a.download=name;
+    a.click();
+    setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+  }
+
+  function exportSvg(){
+    const clone=svg.cloneNode(true);
+    clone.setAttribute('xmlns',ns);
+    clone.setAttribute('width','2200');
+    clone.setAttribute('height','1440');
+    clone.querySelectorAll('.selected').forEach(n=>n.classList.remove('selected'));
+    return new XMLSerializer().serializeToString(clone);
+  }
+
+  $('pngBtn').onclick=()=>{
+    const xml=exportSvg(), url=URL.createObjectURL(new Blob([xml],{type:'image/svg+xml;charset=utf-8'})), img=new Image();
+    img.onload=()=>{
+      const c=document.createElement('canvas');
+      c.width=2200; c.height=1440;
+      const ctx=c.getContext('2d');
+      ctx.fillStyle='#fff';
+      ctx.fillRect(0,0,c.width,c.height);
+      ctx.drawImage(img,0,0,c.width,c.height);
+      c.toBlob(b=>download(b,'croquis-vial.png'),'image/png');
+      URL.revokeObjectURL(url);
+    };
+    img.onerror=()=>{ URL.revokeObjectURL(url); alert('No se pudo exportar la imagen.'); };
+    img.src=url;
+  };
+
+  $('pdfBtn').onclick=()=>window.print();
+
+  // ZOOM Y REFERENCIA DE FONDO
+  function setZoom(v){
+    zoom=Math.max(.5,Math.min(2.2,v));
+    svg.style.transform=`scale(${zoom})`;
+    svg.style.transformOrigin='center center';
+    $('zoomLabel').textContent=Math.round(zoom*100)+'%';
+  }
+  $('zoomIn').onclick=()=>setZoom(zoom+.1);
+  $('zoomOut').onclick=()=>setZoom(zoom-.1);
+  $('fitBtn').onclick=()=>setZoom(1);
+
+  $('bgUpload').onchange=e=>{
+    const f=e.target.files[0];
+    if(!f) return;
+    const reader=new FileReader();
+    reader.onload=()=>{
+      bgLayer.innerHTML='';
+      el('image',{href:reader.result,x:0,y:0,width:1100,height:720,preserveAspectRatio:'xMidYMid meet',opacity:.75},bgLayer);
+      setStatus('Imagen de referencia cargada');
+    };
+    reader.readAsDataURL(f);
+    e.target.value='';
+  };
+  $('removeBg').onclick=()=>{ bgLayer.innerHTML=''; setStatus('Imagen de fondo quitada'); };
+
+  // TECLAS RÁPIDAS
+  document.addEventListener('keydown',e=>{
+    const editing=['INPUT','TEXTAREA'].includes(document.activeElement.tagName);
+    if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();undo();return}
+    if((e.ctrlKey||e.metaKey)&&(e.key.toLowerCase()==='y'||(e.shiftKey&&e.key.toLowerCase()==='z'))){e.preventDefault();redo();return}
+    if(e.key==='Escape'){activate('select');drawing?.preview.remove();drawing=null}
+    if((e.key==='Delete'||e.key==='Backspace')&&selected&&!editing){e.preventDefault();$('deleteBtn').click()}
+  });
+
+  // INICIALIZACIÓN
+  renderAssetLibrary();
+  setupSearchAndFilters();
+  template('cross');
+  insertAsset('car_sedan', 405, 360);
+  insertAsset('moto', 690, 360);
+
+  setTimeout(()=>{
+    pushHistory('Estado inicial del croquis');
+    setStatus('Editor Croquis Vial listo con biblioteca ampliada.');
+  }, 0);
+})();
+</script>
+</body>
+</html>

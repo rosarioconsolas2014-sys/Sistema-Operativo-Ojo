@@ -1,0 +1,713 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Libro de Sumario</title>
+
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+
+<style>
+:root {
+    --azul: #172b4d;
+    --azul2: #243f65;
+    --fondo: #f3f5f8;
+}
+body {
+    background: var(--fondo);
+    color: #263445;
+    font-family: Arial, sans-serif;
+}
+.header {
+    background: var(--azul);
+    color: white;
+    padding: 24px;
+}
+.header-icon {
+    font-size: 38px;
+    color: #f5c542;
+}
+.panel {
+    background: white;
+    border-radius: 12px;
+    padding: 22px;
+    box-shadow: 0 3px 12px #172b4d12;
+    margin-bottom: 22px;
+}
+.form-label {
+    font-weight: 600;
+    font-size: 13px;
+}
+.btn-primary {
+    background: var(--azul);
+    border-color: var(--azul);
+}
+.btn-primary:hover {
+    background: var(--azul2);
+}
+.table thead th {
+    background: var(--azul);
+    color: white;
+    font-size: 12px;
+    text-transform: uppercase;
+    white-space: nowrap;
+    padding: 13px 10px;
+}
+.table td {
+    vertical-align: middle;
+    padding: 12px 10px;
+}
+.order-number {
+    font-weight: bold;
+    color: var(--azul);
+}
+.stat {
+    background: white;
+    border-radius: 10px;
+    padding: 17px;
+    box-shadow: 0 3px 10px #172b4d0c;
+}
+.stat i {
+    font-size: 25px;
+    color: var(--azul);
+}
+.stat-number {
+    font-size: 27px;
+    font-weight: bold;
+}
+.empty {
+    text-align: center;
+    padding: 35px;
+    color: #8994a3;
+}
+textarea {
+    resize: vertical;
+}
+@media print {
+    body {
+        background: white;
+        color: black;
+    }
+    .no-print, .header-actions, .form-panel, .search-panel,
+    .actions-column, .footer {
+        display: none !important;
+    }
+    .header {
+        background: white !important;
+        color: black !important;
+        padding: 0 0 15px;
+        border-bottom: 2px solid black;
+    }
+    .header-icon {
+        color: black;
+    }
+    .panel, .stat {
+        box-shadow: none;
+        border: none;
+        padding: 0;
+    }
+    .table thead th {
+        background: #eee !important;
+        color: black !important;
+        border: 1px solid black;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+    }
+    .table td {
+        border: 1px solid #777;
+        color: black;
+    }
+    .table {
+        font-size: 11px;
+    }
+    @page {
+        size: landscape;
+        margin: 12mm;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<header class="header">
+    <div class="container-fluid">
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
+            <div class="d-flex align-items-center gap-3">
+                <i class="bi bi-journal-bookmark-fill header-icon"></i>
+                <div>
+                    <h3 class="fw-bold mb-1">LIBRO DE SUMARIO</h3>
+                    <div class="text-white-50">Registro y control de asientos</div>
+                </div>
+            </div>
+
+            <div class="header-actions d-flex gap-2 flex-wrap">
+                <button class="btn btn-light btn-sm" onclick="window.print()">
+                    <i class="bi bi-printer"></i> Imprimir libro
+                </button>
+                <button class="btn btn-outline-light btn-sm" onclick="exportarCSV()">
+                    <i class="bi bi-filetype-csv"></i> Exportar Excel
+                </button>
+                <button class="btn btn-outline-light btn-sm" onclick="exportarJSON()">
+                    <i class="bi bi-download"></i> Copia de seguridad
+                </button>
+            </div>
+        </div>
+    </div>
+</header>
+
+<main class="container-fluid p-3 p-md-4">
+
+    <!-- INDICADORES -->
+    <div class="row g-3 mb-4">
+        <div class="col-md-4">
+            <div class="stat d-flex align-items-center justify-content-between">
+                <div>
+                    <div class="text-muted small">Total de asientos</div>
+                    <div class="stat-number" id="totalRegistros">0</div>
+                </div>
+                <i class="bi bi-journal-text"></i>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="stat d-flex align-items-center justify-content-between">
+                <div>
+                    <div class="text-muted small">Último número de orden</div>
+                    <div class="stat-number" id="ultimoNumero">0</div>
+                </div>
+                <i class="bi bi-list-ol"></i>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="stat d-flex align-items-center justify-content-between">
+                <div>
+                    <div class="text-muted small">Asientos del año actual</div>
+                    <div class="stat-number" id="registrosAnio">0</div>
+                </div>
+                <i class="bi bi-calendar-check"></i>
+            </div>
+        </div>
+    </div>
+
+    <!-- FORMULARIO -->
+    <div class="panel form-panel">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <div>
+                <h5 class="fw-bold mb-1" id="formTitle">
+                    <i class="bi bi-plus-circle"></i> Nuevo asiento
+                </h5>
+                <small class="text-muted">Complete los datos del libro de sumario.</small>
+            </div>
+            <span class="badge text-bg-primary" id="numeroPreview">Orden N.º 1</span>
+        </div>
+
+        <form id="sumarioForm">
+            <input type="hidden" id="editId">
+
+            <div class="row g-3">
+
+                <div class="col-md-2">
+                    <label class="form-label">N.º DE ORDEN</label>
+                    <input type="text" class="form-control" id="numeroOrden" readonly>
+                </div>
+
+                <div class="col-md-3">
+                    <label class="form-label">FECHA</label>
+                    <input type="date" class="form-control" id="fecha" required>
+                </div>
+
+                <div class="col-md-3">
+                    <label class="form-label">EXPEDIENTE N.º</label>
+                    <input type="text" class="form-control" id="expediente"
+                           placeholder="Número de expediente" required>
+                </div>
+
+                <div class="col-md-4">
+                    <label class="form-label">PROCEDENCIA</label>
+                    <input type="text" class="form-control" id="procedencia"
+                           placeholder="Procedencia" required>
+                </div>
+
+                <div class="col-12">
+                    <label class="form-label">MOTIVO</label>
+                    <textarea class="form-control" id="motivo" rows="3"
+                              placeholder="Descripción del motivo..." required></textarea>
+                </div>
+
+                <div class="col-12 d-flex justify-content-end gap-2">
+                    <button type="button" class="btn btn-outline-secondary" id="cancelarEdicion"
+                            onclick="cancelarEdicion()" hidden>
+                        Cancelar edición
+                    </button>
+
+                    <button type="submit" class="btn btn-primary px-4" id="guardarBtn">
+                        <i class="bi bi-save"></i> Registrar asiento
+                    </button>
+                </div>
+
+            </div>
+        </form>
+    </div>
+
+    <!-- LIBRO -->
+    <div class="panel">
+
+        <div class="search-panel d-flex justify-content-between align-items-center flex-wrap gap-3 mb-3">
+            <div>
+                <h5 class="fw-bold mb-1">
+                    <i class="bi bi-journal-richtext"></i> Registro de sumarios
+                </h5>
+                <small class="text-muted">Listado cronológico de los asientos registrados.</small>
+            </div>
+
+            <div class="d-flex flex-wrap gap-2">
+                <input type="search" class="form-control" id="buscar"
+                       placeholder="Buscar por orden, expediente, procedencia o motivo..."
+                       style="min-width:250px">
+
+                <input type="number" class="form-control" id="filtrarAnio"
+                       placeholder="Año" style="width:110px">
+
+                <button class="btn btn-outline-secondary" onclick="limpiarFiltros()">
+                    <i class="bi bi-x-circle"></i>
+                </button>
+            </div>
+        </div>
+
+        <div class="table-responsive">
+            <table class="table table-bordered table-hover" id="tablaLibro">
+                <thead>
+                    <tr>
+                        <th style="width:80px">N.º DE ORDEN</th>
+                        <th style="width:125px">FECHA</th>
+                        <th style="width:160px">EXPEDIENTE</th>
+                        <th style="width:220px">PROCEDENCIA</th>
+                        <th>MOTIVO</th>
+                        <th class="actions-column no-print" style="width:100px">ACCIONES</th>
+                    </tr>
+                </thead>
+                <tbody id="tablaRegistros"></tbody>
+            </table>
+        </div>
+
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mt-3">
+            <small class="text-muted" id="resultadoTexto">0 registros</small>
+            <div class="no-print d-flex gap-2">
+                <button class="btn btn-sm btn-outline-secondary" onclick="paginaAnterior()">
+                    <i class="bi bi-chevron-left"></i>
+                </button>
+                <span class="small align-self-center" id="paginaTexto">Página 1</span>
+                <button class="btn btn-sm btn-outline-secondary" onclick="paginaSiguiente()">
+                    <i class="bi bi-chevron-right"></i>
+                </button>
+            </div>
+        </div>
+
+    </div>
+
+    <div class="footer text-center text-muted small py-3">
+        LIBRO DE SUMARIO · Sistema de registro digital
+    </div>
+
+</main>
+
+<script>
+/* =========================================
+   ALMACENAMIENTO
+========================================= */
+
+const STORAGE_KEY = "libro_sumario_digital_v1";
+
+let registros = [];
+
+try {
+    registros = JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
+    if (!Array.isArray(registros)) registros = [];
+} catch (error) {
+    registros = [];
+}
+
+let paginaActual = 1;
+const porPagina = 15;
+
+function guardarDatos() {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(registros));
+    actualizarTodo();
+}
+
+function generarId() {
+    return Date.now().toString(36) +
+           Math.random().toString(36).substring(2, 8);
+}
+
+function escapar(texto) {
+    return String(texto ?? "").replace(/[&<>"']/g, c => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#039;"
+    })[c]);
+}
+
+function obtenerNumeroSiguiente() {
+    return registros.reduce((max, r) =>
+        Math.max(max, Number(r.numero) || 0), 0) + 1;
+}
+
+/* =========================================
+   FORMULARIO
+========================================= */
+
+const form = document.getElementById("sumarioForm");
+
+function actualizarNumeroPreview() {
+    const siguiente = obtenerNumeroSiguiente();
+    document.getElementById("numeroOrden").value = siguiente;
+    document.getElementById("numeroPreview").textContent =
+        "Orden N.º " + siguiente;
+}
+
+form.addEventListener("submit", function(e) {
+    e.preventDefault();
+
+    const id = document.getElementById("editId").value;
+
+    const datos = {
+        fecha: document.getElementById("fecha").value,
+        expediente: document.getElementById("expediente").value.trim(),
+        procedencia: document.getElementById("procedencia").value.trim(),
+        motivo: document.getElementById("motivo").value.trim()
+    };
+
+    if (!datos.fecha || !datos.expediente ||
+        !datos.procedencia || !datos.motivo) {
+        alert("Complete todos los campos.");
+        return;
+    }
+
+    if (id) {
+        const indice = registros.findIndex(r => r.id === id);
+
+        if (indice !== -1) {
+            registros[indice] = {
+                ...registros[indice],
+                ...datos
+            };
+        }
+    } else {
+        registros.push({
+            id: generarId(),
+            numero: obtenerNumeroSiguiente(),
+            ...datos
+        });
+    }
+
+    cancelarEdicion();
+    guardarDatos();
+});
+
+function editarRegistro(id) {
+    const r = registros.find(x => x.id === id);
+    if (!r) return;
+
+    document.getElementById("editId").value = r.id;
+    document.getElementById("numeroOrden").value = r.numero;
+    document.getElementById("fecha").value = r.fecha;
+    document.getElementById("expediente").value = r.expediente;
+    document.getElementById("procedencia").value = r.procedencia;
+    document.getElementById("motivo").value = r.motivo;
+
+    document.getElementById("formTitle").innerHTML =
+        '<i class="bi bi-pencil-square"></i> Modificar asiento';
+
+    document.getElementById("guardarBtn").innerHTML =
+        '<i class="bi bi-check-circle"></i> Guardar cambios';
+
+    document.getElementById("cancelarEdicion").hidden = false;
+
+    document.querySelector(".form-panel").scrollIntoView({
+        behavior: "smooth"
+    });
+}
+
+function cancelarEdicion() {
+    form.reset();
+
+    document.getElementById("editId").value = "";
+    document.getElementById("formTitle").innerHTML =
+        '<i class="bi bi-plus-circle"></i> Nuevo asiento';
+
+    document.getElementById("guardarBtn").innerHTML =
+        '<i class="bi bi-save"></i> Registrar asiento';
+
+    document.getElementById("cancelarEdicion").hidden = true;
+
+    document.getElementById("fecha").value = fechaActual();
+    actualizarNumeroPreview();
+}
+
+/* =========================================
+   ELIMINACIÓN
+========================================= */
+
+function eliminarRegistro(id) {
+    const r = registros.find(x => x.id === id);
+    if (!r) return;
+
+    if (!confirm("¿Eliminar el asiento N.º " + r.numero + "?")) return;
+
+    registros = registros.filter(x => x.id !== id);
+
+    // Se conservan los números de orden originales.
+    guardarDatos();
+}
+
+/* =========================================
+   FECHAS
+========================================= */
+
+function fechaActual() {
+    const d = new Date();
+    return d.getFullYear() + "-" +
+        String(d.getMonth() + 1).padStart(2, "0") + "-" +
+        String(d.getDate()).padStart(2, "0");
+}
+
+function fechaArgentina(fecha) {
+    if (!fecha) return "";
+    const partes = fecha.split("-");
+    return `${partes[2]}/${partes[1]}/${partes[0]}`;
+}
+
+/* =========================================
+   BÚSQUEDA Y FILTROS
+========================================= */
+
+document.getElementById("buscar").addEventListener("input", () => {
+    paginaActual = 1;
+    renderizarTabla();
+});
+
+document.getElementById("filtrarAnio").addEventListener("input", () => {
+    paginaActual = 1;
+    renderizarTabla();
+});
+
+function limpiarFiltros() {
+    document.getElementById("buscar").value = "";
+    document.getElementById("filtrarAnio").value = "";
+    paginaActual = 1;
+    renderizarTabla();
+}
+
+function obtenerFiltrados() {
+    const texto = document.getElementById("buscar").value.toLowerCase();
+    const anio = document.getElementById("filtrarAnio").value;
+
+    return registros
+        .filter(r => {
+            const contenido = [
+                r.numero,
+                r.fecha,
+                r.expediente,
+                r.procedencia,
+                r.motivo
+            ].join(" ").toLowerCase();
+
+            const coincideTexto = contenido.includes(texto);
+            const coincideAnio = !anio || r.fecha.startsWith(anio);
+
+            return coincideTexto && coincideAnio;
+        })
+        .sort((a,b) => Number(a.numero) - Number(b.numero));
+}
+
+/* =========================================
+   TABLA
+========================================= */
+
+function renderizarTabla() {
+    const filtrados = obtenerFiltrados();
+    const total = filtrados.length;
+    const paginas = Math.max(1, Math.ceil(total / porPagina));
+
+    if (paginaActual > paginas) paginaActual = paginas;
+
+    const inicio = (paginaActual - 1) * porPagina;
+    const visibles = filtrados.slice(inicio, inicio + porPagina);
+
+    const tbody = document.getElementById("tablaRegistros");
+
+    if (!visibles.length) {
+        tbody.innerHTML = `
+            <tr>
+                <td colspan="6" class="empty">
+                    <i class="bi bi-journal-x fs-2"></i>
+                    <div class="mt-2">No se encontraron asientos.</div>
+                </td>
+            </tr>
+        `;
+    } else {
+        tbody.innerHTML = visibles.map(r => `
+            <tr>
+                <td class="order-number text-center">
+                    ${escapar(r.numero)}
+                </td>
+                <td class="text-center">
+                    ${fechaArgentina(r.fecha)}
+                </td>
+                <td>${escapar(r.expediente)}</td>
+                <td>${escapar(r.procedencia)}</td>
+                <td style="white-space:pre-wrap; min-width:220px">
+                    ${escapar(r.motivo)}
+                </td>
+                <td class="actions-column no-print text-center">
+                    <button class="btn btn-sm btn-outline-primary"
+                        title="Modificar"
+                        onclick="editarRegistro('${r.id}')">
+                        <i class="bi bi-pencil"></i>
+                    </button>
+
+                    <button class="btn btn-sm btn-outline-danger"
+                        title="Eliminar"
+                        onclick="eliminarRegistro('${r.id}')">
+                        <i class="bi bi-trash"></i>
+                    </button>
+                </td>
+            </tr>
+        `).join("");
+    }
+
+    document.getElementById("resultadoTexto").textContent =
+        `${total} asiento(s) encontrado(s)`;
+
+    document.getElementById("paginaTexto").textContent =
+        `Página ${paginaActual} de ${paginas}`;
+}
+
+function paginaAnterior() {
+    if (paginaActual > 1) {
+        paginaActual--;
+        renderizarTabla();
+    }
+}
+
+function paginaSiguiente() {
+    const total = obtenerFiltrados().length;
+    const paginas = Math.max(1, Math.ceil(total / porPagina));
+
+    if (paginaActual < paginas) {
+        paginaActual++;
+        renderizarTabla();
+    }
+}
+
+/* =========================================
+   INDICADORES
+========================================= */
+
+function actualizarIndicadores() {
+    const anio = String(new Date().getFullYear());
+
+    document.getElementById("totalRegistros").textContent =
+        registros.length;
+
+    document.getElementById("ultimoNumero").textContent =
+        registros.length
+            ? Math.max(...registros.map(r => Number(r.numero) || 0))
+            : 0;
+
+    document.getElementById("registrosAnio").textContent =
+        registros.filter(r => r.fecha.startsWith(anio)).length;
+}
+
+/* =========================================
+   EXPORTAR CSV PARA EXCEL
+========================================= */
+
+function exportarCSV() {
+    if (!registros.length) {
+        alert("No hay registros para exportar.");
+        return;
+    }
+
+    const encabezados = [
+        "N° DE ORDEN",
+        "FECHA",
+        "EXPEDIENTE",
+        "PROCEDENCIA",
+        "MOTIVO"
+    ];
+
+    const filas = obtenerFiltrados().map(r => [
+        r.numero,
+        fechaArgentina(r.fecha),
+        r.expediente,
+        r.procedencia,
+        r.motivo
+    ]);
+
+    const csv = [encabezados, ...filas]
+        .map(fila => fila.map(valor =>
+            '"' + String(valor ?? "").replace(/"/g, '""') + '"'
+        ).join(";"))
+        .join("\r\n");
+
+    const blob = new Blob(["\uFEFF" + csv], {
+        type: "text/csv;charset=utf-8;"
+    });
+
+    descargar(blob, "libro_sumario.csv");
+}
+
+/* =========================================
+   COPIA DE SEGURIDAD JSON
+========================================= */
+
+function exportarJSON() {
+    const blob = new Blob(
+        [JSON.stringify(registros, null, 2)],
+        {type: "application/json"}
+    );
+
+    descargar(blob, "backup_libro_sumario.json");
+}
+
+function descargar(blob, nombre) {
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+
+    a.href = url;
+    a.download = nombre;
+    a.click();
+
+    URL.revokeObjectURL(url);
+}
+
+/* =========================================
+   ACTUALIZACIÓN GENERAL
+========================================= */
+
+function actualizarTodo() {
+    actualizarIndicadores();
+    renderizarTabla();
+    actualizarNumeroPreview();
+}
+
+/* =========================================
+   INICIO
+========================================= */
+
+document.getElementById("fecha").value = fechaActual();
+
+actualizarTodo();
+
+</script>
+
+</body>
+</html>

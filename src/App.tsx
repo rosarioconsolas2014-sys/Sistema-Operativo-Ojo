@@ -7,6 +7,7 @@ import { LockScreen } from './components/System/LockScreen';
 import { PowerOverlay } from './components/System/PowerOverlay';
 import { NotificationToast } from './components/System/NotificationToast';
 import { AuthModal } from './components/System/AuthModal';
+import { HtmlLaunchDialog } from './components/System/HtmlLaunchDialog';
 
 function DesktopSimulatorContent() {
   const { currentUser, authLoading, isAuthModalOpen, closeAuthModal } = useOS();
@@ -28,6 +29,9 @@ function DesktopSimulatorContent() {
 
       {/* Toast Notifications */}
       <NotificationToast />
+
+      {/* Unified HTML App Execution Modal */}
+      <HtmlLaunchDialog />
 
       {/* System Lock Screen (when locked) */}
       <LockScreen />

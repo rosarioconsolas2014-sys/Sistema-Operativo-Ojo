@@ -1,4 +1,5 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useEffect } from 'react';
+import { useOS } from '../../context/OSContext';
 import {
   ArrowLeft,
   ArrowRight,
@@ -33,23 +34,66 @@ const DEFAULT_BOOKMARKS = [
   { name: 'GitHub', url: 'https://github.com', canIframe: false },
 ];
 
-export const BrowserApp: React.FC = () => {
-  const [tabs, setTabs] = useState<Tab[]>([
-    {
-      id: 'tab_1',
-      title: 'Página de inicio - Edge',
-      url: 'edge://newtab',
-      canIframe: true,
-    },
-  ]);
-  const [activeTabId, setActiveTabId] = useState<string>('tab_1');
-  const [urlInput, setUrlInput] = useState<string>('edge://newtab');
+interface BrowserAppProps {
+  meta?: {
+    initialTab?: {
+      url: string;
+      title: string;
+      htmlAppId?: string;
+    };
+  };
+}
+
+export const BrowserApp: React.FC<BrowserAppProps> = ({ meta }) => {
+  const { browserTabRequest, consumeBrowserTabRequest } = useOS();
+
+  const initialTabObj: Tab = meta?.initialTab
+    ? {
+        id: 'tab_initial',
+        title: meta.initialTab.title,
+        url: meta.initialTab.url,
+        canIframe: true,
+      }
+    : {
+        id: 'tab_1',
+        title: 'Página de inicio - Edge',
+        url: 'edge://newtab',
+        canIframe: true,
+      };
+
+  const [tabs, setTabs] = useState<Tab[]>([initialTabObj]);
+  const [activeTabId, setActiveTabId] = useState<string>(initialTabObj.id);
+  const [urlInput, setUrlInput] = useState<string>(initialTabObj.url);
   const [bookmarks, setBookmarks] = useState(DEFAULT_BOOKMARKS);
-  const [historyList, setHistoryList] = useState<string[]>(['edge://newtab']);
+  const [historyList, setHistoryList] = useState<string[]>([initialTabObj.url]);
   const [showHistory, setShowHistory] = useState(false);
   const [iframeKey, setIframeKey] = useState(0);
 
   const activeTab = tabs.find(t => t.id === activeTabId) || tabs[0];
+
+  useEffect(() => {
+    if (!browserTabRequest) return;
+    const targetUrl = browserTabRequest.url;
+    setTabs(prev => {
+      const existing = prev.find(t => t.url === targetUrl);
+      if (existing) {
+        setActiveTabId(existing.id);
+        setUrlInput(existing.url);
+        return prev;
+      }
+      const newTab: Tab = {
+        id: `tab_${browserTabRequest.reqId}`,
+        title: browserTabRequest.title,
+        url: targetUrl,
+        canIframe: true,
+      };
+      setActiveTabId(newTab.id);
+      setUrlInput(newTab.url);
+      return [...prev, newTab];
+    });
+    setHistoryList(prev => (prev[0] === targetUrl ? prev : [targetUrl, ...prev.slice(0, 30)]));
+    consumeBrowserTabRequest(browserTabRequest.reqId);
+  }, [browserTabRequest, consumeBrowserTabRequest]);
 
   // Switch tab
   const handleSelectTab = (tab: Tab) => {
@@ -102,6 +146,14 @@ export const BrowserApp: React.FC = () => {
 
     if (finalUrl === 'edge://newtab' || finalUrl === 'about:blank') {
       updateActiveTab(finalUrl, 'Nueva pestaña', true);
+      return;
+    }
+
+    if (finalUrl.startsWith('/')) {
+      const encodedLocalUrl = encodeURI(decodeURI(finalUrl));
+      const localTitle = decodeURIComponent(finalUrl.split('/').pop() || 'Aplicación Local');
+      updateActiveTab(encodedLocalUrl, localTitle, true);
+      setHistoryList(prev => [encodedLocalUrl, ...prev.slice(0, 30)]);
       return;
     }
 
@@ -301,7 +353,7 @@ export const BrowserApp: React.FC = () => {
             src={activeTab.url}
             title={activeTab.title}
             className="w-full h-full border-0 bg-white"
-            sandbox="allow-scripts allow-same-origin allow-forms allow-popups"
+            sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-modals allow-downloads"
           />
         ) : (
           /* Iframe Block Notice with External Open Fallback */

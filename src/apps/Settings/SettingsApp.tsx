@@ -1,5 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { useOS, WALLPAPER_PRESETS, WallpaperPreset } from '../../context/OSContext';
+import { useOS, WALLPAPER_PRESETS, WallpaperPreset, resolveWallpaperUrl } from '../../context/OSContext';
+import { ThemeCategory } from '../../types/os';
 import { auth, deleteUserFile } from '../../services/firebase';
 import { syncService } from '../../services/firebaseSyncService';
 import {
@@ -43,10 +44,11 @@ interface CustomWallpaperItem {
 interface UnifiedWallpaper {
   id: string;
   name: string;
-  category: 'tecnologia' | 'santa_fe' | 'windows' | 'custom';
+  category: ThemeCategory;
   url?: string;
   gradient?: string;
   theme?: 'light' | 'dark';
+  accentColor?: string;
   description?: string;
   isCustom?: boolean;
   storagePath?: string;
@@ -79,11 +81,12 @@ export const SettingsApp: React.FC<SettingsProps> = ({ meta }) => {
   const [previewItem, setPreviewItem] = useState<{
     id: string;
     name: string;
-    category: string;
+    category: ThemeCategory;
     url?: string;
     gradient?: string;
     description?: string;
     theme?: 'light' | 'dark';
+    accentColor?: string;
     isCustom?: boolean;
     storagePath?: string;
   } | null>(null);
@@ -101,12 +104,17 @@ export const SettingsApp: React.FC<SettingsProps> = ({ meta }) => {
 
   // Apply a wallpaper immediately and save to state + Firebase
   const applyWallpaper = (item: {
+    id?: string;
     name: string;
+    category?: ThemeCategory;
     url?: string;
     gradient?: string;
     theme?: 'light' | 'dark';
+    accentColor?: string;
+    isCustom?: boolean;
   }) => {
     const val = item.url || item.gradient || '';
+    const resolvedCategory: ThemeCategory = item.category || (item.isCustom ? 'custom' : 'windows');
     updateSettings({
       wallpaper: {
         type: item.url ? 'image' : 'gradient',
@@ -114,6 +122,9 @@ export const SettingsApp: React.FC<SettingsProps> = ({ meta }) => {
         fit: settings.wallpaper.fit || 'cover',
       },
       theme: item.theme || settings.theme,
+      themeCategory: resolvedCategory,
+      activePresetId: item.isCustom ? '' : (item.id || ''),
+      ...(item.accentColor ? { accentColor: item.accentColor } : {}),
     });
     addNotification('Fondo de pantalla aplicado', `Se ha aplicado "${item.name}" y guardado en Firebase.`, 'Configuración');
   };
@@ -146,7 +157,7 @@ export const SettingsApp: React.FC<SettingsProps> = ({ meta }) => {
         };
 
         setCustomWallpapers((prev) => [newCustom, ...prev]);
-        applyWallpaper(newCustom);
+        applyWallpaper({ ...newCustom, category: 'custom', isCustom: true });
         addNotification('Fondo en la nube', 'Fondo guardado en Firebase Storage y aplicado exitosamente.', 'Configuración');
       } else {
         const reader = new FileReader();
@@ -161,7 +172,7 @@ export const SettingsApp: React.FC<SettingsProps> = ({ meta }) => {
           };
 
           setCustomWallpapers((prev) => [newCustom, ...prev]);
-          applyWallpaper(newCustom);
+          applyWallpaper({ ...newCustom, category: 'custom', isCustom: true });
           addNotification('Fondo aplicado', 'Se ha guardado localmente como fondo de pantalla.', 'Configuración');
         };
         reader.readAsDataURL(file);
@@ -179,7 +190,7 @@ export const SettingsApp: React.FC<SettingsProps> = ({ meta }) => {
           theme: 'dark',
         };
         setCustomWallpapers((prev) => [newCustom, ...prev]);
-        applyWallpaper(newCustom);
+        applyWallpaper({ ...newCustom, category: 'custom', isCustom: true });
       };
       reader.readAsDataURL(file);
     } finally {
@@ -397,7 +408,7 @@ export const SettingsApp: React.FC<SettingsProps> = ({ meta }) => {
                 style={{
                   background:
                     settings.wallpaper.type === 'image'
-                      ? `url(${settings.wallpaper.value}) center/${settings.wallpaper.fit || 'cover'} no-repeat`
+                      ? `url(${resolveWallpaperUrl(settings.wallpaper.value)}) center/${settings.wallpaper.fit || 'cover'} no-repeat`
                       : settings.wallpaper.value,
                 }}
               >
@@ -578,7 +589,7 @@ export const SettingsApp: React.FC<SettingsProps> = ({ meta }) => {
                         <div
                           className="w-full h-full bg-cover bg-center transition-transform duration-500 group-hover:scale-105"
                           style={{
-                            background: wp.url ? `url(${wp.url}) center/cover no-repeat` : wp.gradient,
+                            background: wp.url ? `url(${resolveWallpaperUrl(wp.url)}) center/cover no-repeat` : wp.gradient,
                           }}
                         />
 
@@ -981,7 +992,7 @@ export const SettingsApp: React.FC<SettingsProps> = ({ meta }) => {
                 className="w-full h-full bg-cover bg-center"
                 style={{
                   background: previewItem.url
-                    ? `url(${previewItem.url}) center/cover no-repeat`
+                    ? `url(${resolveWallpaperUrl(previewItem.url)}) center/cover no-repeat`
                     : previewItem.gradient,
                 }}
               />

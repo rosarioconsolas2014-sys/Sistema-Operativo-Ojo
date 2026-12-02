@@ -1,0 +1,6 @@
+{
+  "name": "VOICE STUDIO",
+  "description": "Estudio profesional de síntesis de voz (Text-to-Speech) inspirado en Windows 11 Fluent Design con soporte nativo para Web Speech API.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

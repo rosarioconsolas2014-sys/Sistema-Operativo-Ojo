@@ -1,0 +1,1138 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gestión de Servicios Adicionales</title>
+
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+
+<style>
+:root {
+    --primary:#172b4d;
+    --secondary:#243f65;
+    --accent:#d5a52a;
+    --bg:#f3f5f8;
+}
+body {
+    background:var(--bg);
+    color:#263445;
+    font-family:Arial,sans-serif;
+}
+.header {
+    background:var(--primary);
+    color:white;
+    padding:22px;
+}
+.header i {
+    font-size:38px;
+    color:var(--accent);
+}
+.panel {
+    background:white;
+    border-radius:12px;
+    padding:20px;
+    box-shadow:0 3px 12px #172b4d10;
+    margin-bottom:22px;
+}
+.stat {
+    background:white;
+    padding:18px;
+    border-radius:11px;
+    box-shadow:0 3px 12px #172b4d10;
+}
+.stat i {
+    font-size:27px;
+    color:var(--primary);
+}
+.stat-number {
+    font-size:28px;
+    font-weight:bold;
+}
+.form-label {
+    font-size:13px;
+    font-weight:600;
+}
+.btn-primary {
+    background:var(--primary);
+    border-color:var(--primary);
+}
+.btn-primary:hover {
+    background:var(--secondary);
+}
+.calendar-grid {
+    display:grid;
+    grid-template-columns:repeat(7,minmax(0,1fr));
+    gap:5px;
+}
+.weekday {
+    background:var(--primary);
+    color:white;
+    text-align:center;
+    padding:11px 3px;
+    font-size:12px;
+    font-weight:bold;
+    border-radius:5px;
+}
+.day {
+    background:white;
+    border:1px solid #dfe4eb;
+    min-height:125px;
+    border-radius:7px;
+    padding:7px;
+    cursor:pointer;
+    overflow:hidden;
+}
+.day:hover {
+    background:#f1f6fc;
+    border-color:var(--primary);
+}
+.day.selected {
+    border:2px solid var(--primary);
+    background:#eef4fc;
+}
+.day.today {
+    box-shadow:inset 0 0 0 2px #d5a52a;
+}
+.day.other {
+    background:#f2f3f5;
+    color:#aab1ba;
+}
+.day-number {
+    font-weight:bold;
+    font-size:14px;
+    margin-bottom:6px;
+}
+.event {
+    font-size:10px;
+    padding:4px;
+    border-radius:4px;
+    margin-bottom:3px;
+    overflow:hidden;
+    white-space:nowrap;
+    text-overflow:ellipsis;
+}
+.event-programado {background:#dce9fb;color:#174c83}
+.event-confirmado {background:#d9f2e2;color:#17653a}
+.event-cumplido {background:#e6e8eb;color:#49515b}
+.event-suspendido {background:#f9dddd;color:#922b2b}
+
+.badge-programado {background:#0d6efd}
+.badge-confirmado {background:#198754}
+.badge-cumplido {background:#6c757d}
+.badge-suspendido {background:#dc3545}
+
+.assignment-box {
+    border:1px solid #dfe4eb;
+    border-radius:9px;
+    padding:15px;
+    background:#fafbfd;
+}
+.assignment-row {
+    background:white;
+    border:1px solid #e2e6ec;
+    border-radius:7px;
+    padding:10px;
+    margin-bottom:8px;
+}
+.assignment-title {
+    font-size:14px;
+    font-weight:bold;
+    color:var(--primary);
+}
+.table th {
+    background:#f0f3f7;
+    font-size:12px;
+    white-space:nowrap;
+}
+.table td {
+    vertical-align:middle;
+}
+.empty {
+    text-align:center;
+    padding:30px;
+    color:#8793a2;
+}
+.detail-list {
+    padding-left:18px;
+    margin:0;
+}
+.detail-list li {
+    margin-bottom:3px;
+}
+@media(max-width:768px) {
+    .day {min-height:85px;padding:4px}
+    .event {font-size:8px;padding:2px}
+    .weekday {font-size:10px}
+}
+@media print {
+    .no-print,.header-actions,form,.search-tools {
+        display:none!important;
+    }
+    body {background:white}
+    .panel,.stat {box-shadow:none}
+    .day {min-height:95px}
+    @page {size:landscape;margin:10mm}
+}
+</style>
+</head>
+
+<body>
+
+<header class="header">
+<div class="container-fluid">
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
+        <div class="d-flex align-items-center gap-3">
+            <i class="bi bi-shield-check"></i>
+            <div>
+                <h3 class="fw-bold mb-1">SERVICIOS ADICIONALES</h3>
+                <div class="text-white-50">Programación y control de custodia</div>
+            </div>
+        </div>
+        <div class="header-actions d-flex gap-2 flex-wrap">
+            <button class="btn btn-light btn-sm" onclick="window.print()">
+                <i class="bi bi-printer"></i> Imprimir
+            </button>
+            <button class="btn btn-outline-light btn-sm" onclick="exportarBackup()">
+                <i class="bi bi-download"></i> Backup
+            </button>
+            <button class="btn btn-outline-light btn-sm" onclick="document.getElementById('archivoBackup').click()">
+                <i class="bi bi-upload"></i> Restaurar backup
+            </button>
+            <input type="file" id="archivoBackup" accept=".json,application/json" hidden onchange="importarBackup(event)">
+        </div>
+    </div>
+</div>
+</header>
+
+<main class="container-fluid p-3 p-md-4">
+
+<!-- INDICADORES -->
+<div class="row g-3 mb-4">
+    <div class="col-6 col-lg-3">
+        <div class="stat d-flex justify-content-between align-items-center">
+            <div>
+                <small class="text-muted">Total de servicios</small>
+                <div class="stat-number" id="total">0</div>
+            </div>
+            <i class="bi bi-calendar3"></i>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="stat d-flex justify-content-between align-items-center">
+            <div>
+                <small class="text-muted">Programados</small>
+                <div class="stat-number" id="pendientes">0</div>
+            </div>
+            <i class="bi bi-clock-history"></i>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="stat d-flex justify-content-between align-items-center">
+            <div>
+                <small class="text-muted">Confirmados</small>
+                <div class="stat-number" id="confirmados">0</div>
+            </div>
+            <i class="bi bi-check-circle"></i>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="stat d-flex justify-content-between align-items-center">
+            <div>
+                <small class="text-muted">Cumplidos</small>
+                <div class="stat-number" id="cumplidos">0</div>
+            </div>
+            <i class="bi bi-shield-fill-check"></i>
+        </div>
+    </div>
+</div>
+
+<!-- FORMULARIO -->
+<div class="panel">
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+        <div>
+            <h5 class="fw-bold mb-1" id="tituloFormulario">
+                <i class="bi bi-plus-circle"></i> Programar servicio adicional
+            </h5>
+            <small class="text-muted">Datos generales, personal y móviles asignados.</small>
+        </div>
+        <span class="badge text-bg-primary" id="numeroPreview">Servicio N.º 1</span>
+    </div>
+
+    <form id="formServicio">
+        <input type="hidden" id="editId">
+
+        <div class="row g-3">
+
+            <div class="col-md-2">
+                <label class="form-label">N.º DE SERVICIO</label>
+                <input class="form-control" id="numero" readonly>
+            </div>
+
+            <div class="col-md-3">
+                <label class="form-label">FECHA</label>
+                <input type="date" class="form-control" id="fecha" required>
+            </div>
+
+            <div class="col-md-3">
+                <label class="form-label">TIPO DE SERVICIO</label>
+                <select class="form-select" id="tipo">
+                    <option>Custodia fija</option>
+                    <option>Custodia de establecimiento</option>
+                    <option>Custodia de personas</option>
+                    <option>Custodia de bienes</option>
+                    <option>Consigna</option>
+                    <option>Otro</option>
+                </select>
+            </div>
+
+            <div class="col-md-4">
+                <label class="form-label">ESTABLECIMIENTO / CONTRATANTE</label>
+                <input class="form-control" id="establecimiento"
+                       placeholder="Nombre del establecimiento" required>
+            </div>
+
+            <div class="col-md-6">
+                <label class="form-label">LUGAR DEL SERVICIO</label>
+                <input class="form-control" id="lugar"
+                       placeholder="Dirección o ubicación" required>
+            </div>
+
+            <div class="col-md-3">
+                <label class="form-label">HORA DE INICIO</label>
+                <input type="time" class="form-control" id="desde" required>
+            </div>
+
+            <div class="col-md-3">
+                <label class="form-label">HORA DE FINALIZACIÓN</label>
+                <input type="time" class="form-control" id="hasta" required>
+            </div>
+
+            <div class="col-12">
+                <hr>
+                <div class="assignment-box">
+                    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+                        <div>
+                            <div class="assignment-title">
+                                <i class="bi bi-people-fill"></i> PERSONAL ASIGNADO
+                            </div>
+                            <small class="text-muted">Agregá todos los efectivos que participarán del servicio.</small>
+                        </div>
+                        <button type="button" class="btn btn-sm btn-primary" onclick="agregarEfectivo()">
+                            <i class="bi bi-person-plus"></i> Agregar efectivo
+                        </button>
+                    </div>
+                    <div id="listaEfectivos"></div>
+                    <div class="small text-muted mt-2" id="contadorEfectivos">0 efectivos asignados</div>
+                </div>
+            </div>
+
+            <div class="col-12">
+                <div class="assignment-box">
+                    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+                        <div>
+                            <div class="assignment-title">
+                                <i class="bi bi-car-front-fill"></i> MÓVILES ASIGNADOS
+                            </div>
+                            <small class="text-muted">Agregá todos los móviles afectados al servicio.</small>
+                        </div>
+                        <button type="button" class="btn btn-sm btn-primary" onclick="agregarMovil()">
+                            <i class="bi bi-plus-circle"></i> Agregar móvil
+                        </button>
+                    </div>
+                    <div id="listaMoviles"></div>
+                    <div class="small text-muted mt-2" id="contadorMoviles">0 móviles asignados</div>
+                </div>
+            </div>
+
+            <div class="col-md-4">
+                <label class="form-label">ESTADO DEL SERVICIO</label>
+                <select class="form-select" id="estado">
+                    <option>Programado</option>
+                    <option>Confirmado</option>
+                    <option>Cumplido</option>
+                    <option>Suspendido</option>
+                </select>
+            </div>
+
+            <div class="col-12">
+                <label class="form-label">OBSERVACIONES</label>
+                <textarea class="form-control" id="observaciones" rows="2"
+                          placeholder="Observaciones del servicio..."></textarea>
+            </div>
+
+            <div class="col-12 d-flex justify-content-end gap-2">
+                <button type="button" class="btn btn-outline-secondary"
+                        id="cancelar" onclick="cancelarEdicion()" hidden>
+                    Cancelar
+                </button>
+                <button type="submit" class="btn btn-primary px-4" id="guardar">
+                    <i class="bi bi-save"></i> Guardar servicio
+                </button>
+            </div>
+        </div>
+    </form>
+</div>
+
+<!-- ALMANAQUE -->
+<div class="panel">
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
+        <div>
+            <h5 class="fw-bold mb-1"><i class="bi bi-calendar3"></i> Almanaque de adicionales</h5>
+            <small class="text-muted">Programación mensual de servicios de custodia.</small>
+        </div>
+        <div class="d-flex gap-2 no-print">
+            <button class="btn btn-outline-primary" onclick="cambiarMes(-1)">
+                <i class="bi bi-chevron-left"></i>
+            </button>
+            <button class="btn btn-outline-secondary" onclick="irHoy()">Hoy</button>
+            <button class="btn btn-outline-primary" onclick="cambiarMes(1)">
+                <i class="bi bi-chevron-right"></i>
+            </button>
+        </div>
+    </div>
+
+    <h5 class="text-center text-capitalize fw-bold mb-3" id="mesTitulo"></h5>
+    <div class="calendar-grid" id="calendario"></div>
+
+    <div class="d-flex flex-wrap gap-3 small mt-3">
+        <span><span class="badge badge-programado">●</span> Programado</span>
+        <span><span class="badge badge-confirmado">●</span> Confirmado</span>
+        <span><span class="badge badge-cumplido">●</span> Cumplido</span>
+        <span><span class="badge badge-suspendido">●</span> Suspendido</span>
+    </div>
+</div>
+
+<!-- SERVICIOS DEL DÍA -->
+<div class="panel">
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+        <div>
+            <h5 class="fw-bold mb-1">Servicios de la fecha seleccionada</h5>
+            <small class="text-muted" id="fechaSeleccionada"></small>
+        </div>
+        <button class="btn btn-outline-secondary btn-sm no-print" onclick="imprimirDia()">
+            <i class="bi bi-printer"></i> Imprimir día
+        </button>
+    </div>
+    <div id="serviciosDia"></div>
+</div>
+
+<!-- LISTADO GENERAL -->
+<div class="panel">
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+        <div>
+            <h5 class="fw-bold mb-1">Listado general de adicionales</h5>
+            <small class="text-muted">Consulta de todos los servicios y sus asignaciones.</small>
+        </div>
+        <div class="search-tools d-flex flex-wrap gap-2">
+            <input type="search" class="form-control" id="buscar"
+                   placeholder="Buscar servicio..." style="min-width:220px">
+            <select class="form-select" id="filtroEstado">
+                <option value="">Todos los estados</option>
+                <option>Programado</option>
+                <option>Confirmado</option>
+                <option>Cumplido</option>
+                <option>Suspendido</option>
+            </select>
+        </div>
+    </div>
+
+    <div class="table-responsive">
+        <table class="table table-bordered table-hover">
+            <thead>
+                <tr>
+                    <th>N.º</th>
+                    <th>Fecha</th>
+                    <th>Establecimiento</th>
+                    <th>Personal asignado</th>
+                    <th>Móviles</th>
+                    <th>Horario</th>
+                    <th>Estado</th>
+                    <th class="no-print">Acciones</th>
+                </tr>
+            </thead>
+            <tbody id="tablaServicios"></tbody>
+        </table>
+    </div>
+</div>
+
+<footer class="text-center text-muted small py-3">
+    GESTIÓN DE SERVICIOS ADICIONALES · Registro independiente
+</footer>
+
+</main>
+
+<script>
+// ======================================
+// ALMACENAMIENTO INDEPENDIENTE
+// ======================================
+
+const KEY = "sistema_adicionales_custodia_v1";
+let servicios = [];
+
+try {
+    servicios = JSON.parse(localStorage.getItem(KEY)) || [];
+    if (!Array.isArray(servicios)) servicios = [];
+} catch(e) {
+    servicios = [];
+}
+
+// Adaptación de registros de la versión anterior.
+servicios = servicios.map(s => {
+    if (!Array.isArray(s.efectivos)) {
+        s.efectivos = s.personal
+            ? [{nombre:s.personal, legajo:s.legajo || ""}]
+            : [];
+    }
+
+    if (!Array.isArray(s.moviles)) {
+        s.moviles = s.movil
+            ? [{identificacion:s.movil}]
+            : [];
+    }
+
+    return s;
+});
+
+let mesActual = new Date();
+let fechaSeleccionada = hoy();
+let contadorFila = 0;
+
+function persistir() {
+    localStorage.setItem(KEY, JSON.stringify(servicios));
+    actualizarTodo();
+}
+
+function idNuevo() {
+    return Date.now().toString(36) +
+           Math.random().toString(36).slice(2,8);
+}
+
+function escapar(t) {
+    return String(t ?? "").replace(/[&<>"']/g, c => ({
+        "&":"&amp;",
+        "<":"&lt;",
+        ">":"&gt;",
+        '"':"&quot;",
+        "'":"&#039;"
+    })[c]);
+}
+
+function hoy() {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+}
+
+function fechaTexto(f) {
+    if (!f) return "";
+    const [y,m,d] = f.split("-");
+    return `${d}/${m}/${y}`;
+}
+
+function numeroSiguiente() {
+    return servicios.reduce((max,s) =>
+        Math.max(max, Number(s.numero)||0),0)+1;
+}
+
+function claseEstado(estado) {
+    return {
+        "Programado":"programado",
+        "Confirmado":"confirmado",
+        "Cumplido":"cumplido",
+        "Suspendido":"suspendido"
+    }[estado] || "programado";
+}
+
+function valor(id) {
+    return document.getElementById(id).value;
+}
+
+// ======================================
+// AGREGAR EFECTIVOS
+// ======================================
+
+function agregarEfectivo(datos = {}) {
+    const id = "efectivo_" + (++contadorFila);
+
+    const fila = document.createElement("div");
+    fila.className = "assignment-row";
+    fila.id = id;
+
+    fila.innerHTML = `
+        <div class="row g-2 align-items-end">
+            <div class="col-md-7">
+                <label class="form-label">APELLIDO Y NOMBRE</label>
+                <input type="text" class="form-control nombre-efectivo"
+                    placeholder="Apellido y nombre"
+                    value="${escapar(datos.nombre || "")}">
+            </div>
+            <div class="col-md-4">
+                <label class="form-label">LEGAJO</label>
+                <input type="text" class="form-control legajo-efectivo"
+                    placeholder="Número de legajo"
+                    value="${escapar(datos.legajo || "")}">
+            </div>
+            <div class="col-md-1 text-end">
+                <button type="button" class="btn btn-outline-danger"
+                    onclick="quitarFila('${id}')" title="Quitar efectivo">
+                    <i class="bi bi-trash"></i>
+                </button>
+            </div>
+        </div>
+    `;
+
+    document.getElementById("listaEfectivos").appendChild(fila);
+    actualizarContadores();
+}
+
+function quitarFila(id) {
+    document.getElementById(id)?.remove();
+    actualizarContadores();
+}
+
+function leerEfectivos() {
+    return [...document.querySelectorAll("#listaEfectivos .assignment-row")]
+        .map(f => ({
+            nombre:f.querySelector(".nombre-efectivo").value.trim(),
+            legajo:f.querySelector(".legajo-efectivo").value.trim()
+        }))
+        .filter(e => e.nombre || e.legajo);
+}
+
+// ======================================
+// AGREGAR MÓVILES
+// ======================================
+
+function agregarMovil(datos = {}) {
+    const id = "movil_" + (++contadorFila);
+
+    const fila = document.createElement("div");
+    fila.className = "assignment-row";
+    fila.id = id;
+
+    fila.innerHTML = `
+        <div class="row g-2 align-items-end">
+            <div class="col-md-11">
+                <label class="form-label">IDENTIFICACIÓN DEL MÓVIL</label>
+                <input type="text" class="form-control identificacion-movil"
+                    placeholder="Ej.: Interno 1234 / Móvil 25"
+                    value="${escapar(datos.identificacion || "")}">
+            </div>
+            <div class="col-md-1 text-end">
+                <button type="button" class="btn btn-outline-danger"
+                    onclick="quitarFila('${id}')" title="Quitar móvil">
+                    <i class="bi bi-trash"></i>
+                </button>
+            </div>
+        </div>
+    `;
+
+    document.getElementById("listaMoviles").appendChild(fila);
+    actualizarContadores();
+}
+
+function leerMoviles() {
+    return [...document.querySelectorAll("#listaMoviles .assignment-row")]
+        .map(f => ({
+            identificacion:f.querySelector(".identificacion-movil").value.trim()
+        }))
+        .filter(m => m.identificacion);
+}
+
+function actualizarContadores() {
+    const efectivos = document.querySelectorAll(
+        "#listaEfectivos .assignment-row"
+    ).length;
+
+    const moviles = document.querySelectorAll(
+        "#listaMoviles .assignment-row"
+    ).length;
+
+    document.getElementById("contadorEfectivos").textContent =
+        efectivos + (efectivos === 1 ? " efectivo agregado" : " efectivos agregados");
+
+    document.getElementById("contadorMoviles").textContent =
+        moviles + (moviles === 1 ? " móvil agregado" : " móviles agregados");
+}
+
+function limpiarAsignaciones() {
+    document.getElementById("listaEfectivos").innerHTML = "";
+    document.getElementById("listaMoviles").innerHTML = "";
+    actualizarContadores();
+}
+
+// ======================================
+// FORMULARIO
+// ======================================
+
+function actualizarNumero() {
+    document.getElementById("numero").value = numeroSiguiente();
+    document.getElementById("numeroPreview").textContent =
+        "Servicio N.º " + numeroSiguiente();
+}
+
+document.getElementById("formServicio").addEventListener("submit",e => {
+    e.preventDefault();
+
+    const id = valor("editId");
+
+    const datos = {
+        fecha:valor("fecha"),
+        tipo:valor("tipo"),
+        establecimiento:valor("establecimiento").trim(),
+        lugar:valor("lugar").trim(),
+        desde:valor("desde"),
+        hasta:valor("hasta"),
+        efectivos:leerEfectivos(),
+        moviles:leerMoviles(),
+        estado:valor("estado"),
+        observaciones:valor("observaciones").trim()
+    };
+
+    if(!datos.fecha || !datos.establecimiento ||
+       !datos.lugar || !datos.desde || !datos.hasta) {
+        alert("Completá los datos obligatorios del servicio.");
+        return;
+    }
+
+    if(!datos.efectivos.length) {
+        alert("Agregá al menos un efectivo al servicio.");
+        return;
+    }
+
+    if(datos.efectivos.some(e => !e.nombre)) {
+        alert("Todos los efectivos deben tener apellido y nombre.");
+        return;
+    }
+
+    if(datos.desde === datos.hasta) {
+        alert("La hora de inicio y finalización no pueden ser iguales.");
+        return;
+    }
+
+    if(id) {
+        const s = servicios.find(x => x.id === id);
+        if(s) Object.assign(s,datos);
+    } else {
+        servicios.push({
+            id:idNuevo(),
+            numero:numeroSiguiente(),
+            ...datos
+        });
+    }
+
+    cancelarEdicion();
+    persistir();
+});
+
+function editar(id) {
+    const s = servicios.find(x => x.id === id);
+    if(!s) return;
+
+    document.getElementById("editId").value = s.id;
+
+    [
+        "fecha","tipo","establecimiento","lugar",
+        "desde","hasta","estado","observaciones"
+    ].forEach(k => {
+        document.getElementById(k).value = s[k] ?? "";
+    });
+
+    document.getElementById("numero").value = s.numero;
+    document.getElementById("numeroPreview").textContent =
+        "Servicio N.º " + s.numero;
+
+    limpiarAsignaciones();
+
+    (s.efectivos || []).forEach(e => agregarEfectivo(e));
+    (s.moviles || []).forEach(m => agregarMovil(m));
+
+    document.getElementById("tituloFormulario").innerHTML =
+        '<i class="bi bi-pencil-square"></i> Modificar servicio';
+
+    document.getElementById("guardar").innerHTML =
+        '<i class="bi bi-check-circle"></i> Guardar cambios';
+
+    document.getElementById("cancelar").hidden = false;
+
+    document.querySelector("form").scrollIntoView({behavior:"smooth"});
+}
+
+function cancelarEdicion() {
+    document.getElementById("formServicio").reset();
+    document.getElementById("editId").value = "";
+
+    limpiarAsignaciones();
+
+    document.getElementById("tituloFormulario").innerHTML =
+        '<i class="bi bi-plus-circle"></i> Programar servicio adicional';
+
+    document.getElementById("guardar").innerHTML =
+        '<i class="bi bi-save"></i> Guardar servicio';
+
+    document.getElementById("cancelar").hidden = true;
+
+    document.getElementById("fecha").value = fechaSeleccionada;
+    document.getElementById("estado").value = "Programado";
+
+    actualizarNumero();
+}
+
+function eliminar(id) {
+    const s = servicios.find(x => x.id === id);
+    if(!s) return;
+
+    if(!confirm(`¿Eliminar el servicio adicional N.º ${s.numero}?`)) return;
+
+    servicios = servicios.filter(x => x.id !== id);
+    persistir();
+}
+
+// ======================================
+// ALMANAQUE
+// ======================================
+
+function cambiarMes(n) {
+    mesActual.setMonth(mesActual.getMonth()+n);
+    renderCalendario();
+}
+
+function irHoy() {
+    mesActual = new Date();
+    seleccionarFecha(hoy());
+}
+
+function claveFecha(y,m,d) {
+    return `${y}-${String(m+1).padStart(2,"0")}-${String(d).padStart(2,"0")}`;
+}
+
+function seleccionarFecha(f) {
+    fechaSeleccionada = f;
+    renderCalendario();
+    renderDia();
+}
+
+function renderCalendario() {
+    const y = mesActual.getFullYear();
+    const m = mesActual.getMonth();
+
+    document.getElementById("mesTitulo").textContent =
+        mesActual.toLocaleDateString("es-AR",{month:"long",year:"numeric"});
+
+    const dias = ["LUN","MAR","MIÉ","JUE","VIE","SÁB","DOM"];
+
+    let html = dias.map(d =>
+        `<div class="weekday">${d}</div>`
+    ).join("");
+
+    const primero = new Date(y,m,1);
+    const offset = (primero.getDay()+6)%7;
+    const cantidad = new Date(y,m+1,0).getDate();
+    const total = Math.ceil((offset+cantidad)/7)*7;
+
+    for(let i=0;i<total;i++) {
+        const num = i-offset+1;
+
+        if(num < 1 || num > cantidad) {
+            const otro = new Date(y,m,num);
+            html += `<div class="day other"><div class="day-number">${otro.getDate()}</div></div>`;
+            continue;
+        }
+
+        const f = claveFecha(y,m,num);
+        const lista = servicios.filter(s => s.fecha === f);
+
+        let eventos = "";
+
+        lista.slice(0,3).forEach(s => {
+            eventos += `
+                <div class="event event-${claseEstado(s.estado)}">
+                    <i class="bi bi-shield-check"></i>
+                    ${escapar(s.establecimiento)}
+                    <br>
+                    <small>${(s.efectivos || []).length} efectivos · ${(s.moviles || []).length} móviles</small>
+                </div>`;
+        });
+
+        if(lista.length > 3) {
+            eventos += `<small class="text-muted">+${lista.length-3} más</small>`;
+        }
+
+        html += `
+            <div class="day ${f===fechaSeleccionada?"selected":""} ${f===hoy()?"today":""}"
+                 onclick="seleccionarFecha('${f}')">
+                <div class="day-number">${num}</div>
+                ${eventos}
+            </div>`;
+    }
+
+    document.getElementById("calendario").innerHTML = html;
+}
+
+// ======================================
+// SERVICIOS DEL DÍA
+// ======================================
+
+function listaEfectivosHTML(s) {
+    if(!s.efectivos?.length) return "Sin efectivos asignados";
+
+    return `<ul class="detail-list">${
+        s.efectivos.map(e =>
+            `<li>${escapar(e.nombre)}${e.legajo ? " — Legajo: "+escapar(e.legajo) : ""}</li>`
+        ).join("")
+    }</ul>`;
+}
+
+function listaMovilesHTML(s) {
+    if(!s.moviles?.length) return "Sin móviles asignados";
+
+    return `<ul class="detail-list">${
+        s.moviles.map(m =>
+            `<li>${escapar(m.identificacion)}</li>`
+        ).join("")
+    }</ul>`;
+}
+
+function renderDia() {
+    const lista = servicios.filter(s => s.fecha === fechaSeleccionada);
+
+    document.getElementById("fechaSeleccionada").textContent =
+        fechaTexto(fechaSeleccionada);
+
+    const cont = document.getElementById("serviciosDia");
+
+    if(!lista.length) {
+        cont.innerHTML = `
+            <div class="empty">
+                <i class="bi bi-calendar-x fs-2"></i>
+                <p class="mt-2 mb-0">No hay servicios adicionales programados para esta fecha.</p>
+            </div>`;
+        return;
+    }
+
+    cont.innerHTML = lista.map(s => `
+        <div class="border rounded p-3 mb-3">
+            <div class="d-flex justify-content-between flex-wrap gap-2 mb-3">
+                <div>
+                    <h6 class="fw-bold mb-1">${escapar(s.establecimiento)}</h6>
+                    <small class="text-muted">
+                        Servicio N.º ${s.numero} · ${escapar(s.tipo)}
+                    </small>
+                </div>
+                <span class="badge badge-${claseEstado(s.estado)} align-self-start">
+                    ${escapar(s.estado)}
+                </span>
+            </div>
+
+            <div class="row g-3">
+                <div class="col-md-4">
+                    <strong class="small">LUGAR</strong>
+                    <div>${escapar(s.lugar)}</div>
+                </div>
+                <div class="col-md-3">
+                    <strong class="small">HORARIO</strong>
+                    <div>${escapar(s.desde)} a ${escapar(s.hasta)}</div>
+                </div>
+                <div class="col-md-5">
+                    <strong class="small">OBSERVACIONES</strong>
+                    <div>${escapar(s.observaciones || "—")}</div>
+                </div>
+                <div class="col-md-6">
+                    <strong class="small"><i class="bi bi-people-fill"></i> PERSONAL (${(s.efectivos||[]).length})</strong>
+                    ${listaEfectivosHTML(s)}
+                </div>
+                <div class="col-md-6">
+                    <strong class="small"><i class="bi bi-car-front-fill"></i> MÓVILES (${(s.moviles||[]).length})</strong>
+                    ${listaMovilesHTML(s)}
+                </div>
+            </div>
+            <div class="no-print mt-2">
+                <button class="btn btn-sm btn-outline-primary" onclick="editar('${s.id}')">
+                    <i class="bi bi-pencil"></i> Modificar servicio
+                </button>
+            </div>
+        </div>
+    `).join("");
+}
+
+function imprimirDia() {
+    window.print();
+}
+
+// ======================================
+// LISTADO GENERAL
+// ======================================
+
+function renderTabla() {
+    const busqueda = valor("buscar").toLowerCase();
+    const estado = valor("filtroEstado");
+
+    const lista = servicios
+        .filter(s => {
+            const personas = (s.efectivos || [])
+                .map(e => e.nombre + " " + e.legajo).join(" ");
+
+            const moviles = (s.moviles || [])
+                .map(m => m.identificacion).join(" ");
+
+            const texto = [
+                s.numero,s.fecha,s.tipo,s.establecimiento,s.lugar,
+                personas,moviles,s.estado,s.observaciones
+            ].join(" ").toLowerCase();
+
+            return texto.includes(busqueda) &&
+                   (!estado || s.estado === estado);
+        })
+        .sort((a,b) => a.fecha.localeCompare(b.fecha) ||
+                       a.desde.localeCompare(b.desde));
+
+    document.getElementById("tablaServicios").innerHTML = lista.length
+        ? lista.map(s => `
+            <tr>
+                <td class="fw-bold">${s.numero}</td>
+                <td>${fechaTexto(s.fecha)}</td>
+                <td>
+                    <strong>${escapar(s.establecimiento)}</strong>
+                    <div class="small text-muted">${escapar(s.lugar)}</div>
+                </td>
+                <td>
+                    <span class="badge text-bg-primary">${(s.efectivos||[]).length}</span>
+                    <div class="small">${(s.efectivos||[]).map(e => escapar(e.nombre)).join("<br>")}</div>
+                </td>
+                <td>
+                    <span class="badge text-bg-secondary">${(s.moviles||[]).length}</span>
+                    <div class="small">${(s.moviles||[]).map(m => escapar(m.identificacion)).join("<br>") || "—"}</div>
+                </td>
+                <td>${escapar(s.desde)} - ${escapar(s.hasta)}</td>
+                <td>
+                    <span class="badge badge-${claseEstado(s.estado)}">
+                        ${escapar(s.estado)}
+                    </span>
+                </td>
+                <td class="no-print text-nowrap">
+                    <button class="btn btn-sm btn-outline-primary"
+                            onclick="editar('${s.id}')" title="Modificar">
+                        <i class="bi bi-pencil"></i>
+                    </button>
+                    <button class="btn btn-sm btn-outline-danger"
+                            onclick="eliminar('${s.id}')" title="Eliminar">
+                        <i class="bi bi-trash"></i>
+                    </button>
+                </td>
+            </tr>
+        `).join("")
+        : `<tr><td colspan="8" class="empty">No se encontraron servicios.</td></tr>`;
+}
+
+// ======================================
+// INDICADORES
+// ======================================
+
+function renderIndicadores() {
+    document.getElementById("total").textContent = servicios.length;
+
+    document.getElementById("pendientes").textContent =
+        servicios.filter(s => s.estado === "Programado").length;
+
+    document.getElementById("confirmados").textContent =
+        servicios.filter(s => s.estado === "Confirmado").length;
+
+    document.getElementById("cumplidos").textContent =
+        servicios.filter(s => s.estado === "Cumplido").length;
+}
+
+// ======================================
+// BACKUP Y RESTAURACIÓN
+// ======================================
+
+function exportarBackup() {
+    const blob = new Blob(
+        [JSON.stringify(servicios,null,2)],
+        {type:"application/json"}
+    );
+    descargar(blob,"backup_adicionales.json");
+}
+
+function importarBackup(event) {
+    const archivo = event.target.files[0];
+    if(!archivo) return;
+
+    const reader = new FileReader();
+
+    reader.onload = e => {
+        try {
+            const datos = JSON.parse(e.target.result);
+
+            if(!Array.isArray(datos) ||
+               !datos.every(s => s && typeof s === "object" && s.numero !== undefined)) {
+                throw new Error("Formato inválido");
+            }
+
+            if(!confirm("La restauración reemplazará los servicios actuales. ¿Continuar?")) {
+                event.target.value = "";
+                return;
+            }
+
+            servicios = datos.map(s => ({
+                ...s,
+                efectivos:Array.isArray(s.efectivos)
+                    ? s.efectivos
+                    : (s.personal ? [{nombre:s.personal,legajo:s.legajo||""}] : []),
+                moviles:Array.isArray(s.moviles)
+                    ? s.moviles
+                    : (s.movil ? [{identificacion:s.movil}] : [])
+            }));
+
+            persistir();
+            alert("Copia de seguridad restaurada correctamente.");
+        } catch(err) {
+            alert("No se pudo restaurar el archivo. Verificá que sea un backup válido.");
+        }
+
+        event.target.value = "";
+    };
+
+    reader.readAsText(archivo);
+}
+
+function descargar(blob,nombre) {
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = nombre;
+    a.click();
+    URL.revokeObjectURL(url);
+}
+
+// ======================================
+// ACTUALIZACIÓN GENERAL
+// ======================================
+
+function actualizarTodo() {
+    renderIndicadores();
+    renderCalendario();
+    renderDia();
+    renderTabla();
+    actualizarNumero();
+}
+
+document.getElementById("buscar").addEventListener("input",renderTabla);
+document.getElementById("filtroEstado").addEventListener("change",renderTabla);
+
+// ======================================
+// INICIO
+// ======================================
+
+document.getElementById("fecha").value = hoy();
+
+// Se prepara una fila inicial para facilitar la carga.
+agregarEfectivo();
+
+actualizarTodo();
+
+</script>
+
+</body>
+</html>

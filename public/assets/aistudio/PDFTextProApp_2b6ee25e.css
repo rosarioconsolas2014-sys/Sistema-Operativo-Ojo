@@ -1,0 +1,1057 @@
+.pdfpro {
+  position: relative;
+  display: flex;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  flex-direction: column;
+  overflow: hidden;
+  color: #e8eef8;
+  background: #101722;
+  font-family: "Segoe UI", Arial, sans-serif;
+  font-size: 13px;
+}
+
+.pdfpro button,
+.pdfpro input,
+.pdfpro select {
+  font: inherit;
+}
+
+.pdfpro button {
+  color: inherit;
+}
+
+.pdfpro-toolbar {
+  z-index: 1;
+  display: flex;
+  min-height: 58px;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 14px;
+  border-bottom: 1px solid #29384b;
+  background: #172536;
+}
+
+.pdfpro-brand {
+  display: flex;
+  min-width: 160px;
+  align-items: center;
+  gap: 9px;
+}
+
+.pdfpro-brand-icon {
+  display: grid;
+  width: 34px;
+  height: 34px;
+  place-items: center;
+  border-radius: 10px;
+  color: #eaf5ff;
+  background: linear-gradient(140deg, #38bdf8, #4338ca);
+}
+
+.pdfpro-brand strong,
+.pdfpro-brand span {
+  display: block;
+}
+
+.pdfpro-brand strong {
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.pdfpro-brand div > span {
+  margin-top: 2px;
+  color: #94a8c0;
+  font-size: 10px;
+}
+
+.pdfpro-tabs {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  align-items: center;
+  gap: 5px;
+}
+
+.pdfpro-tabs button,
+.pdfpro-import-button,
+.pdfpro-icon-button,
+.pdfpro-view-switch button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  background: transparent;
+  cursor: pointer;
+  transition: background-color 120ms ease, border-color 120ms ease;
+}
+
+.pdfpro-tabs button {
+  min-height: 34px;
+  padding: 0 10px;
+  color: #aab8ca;
+  white-space: nowrap;
+}
+
+.pdfpro-tabs button:hover,
+.pdfpro-icon-button:hover,
+.pdfpro-view-switch button:hover {
+  background: #26384c;
+}
+
+.pdfpro-tabs button.active {
+  border-color: #315776;
+  color: #eaf5ff;
+  background: #203b57;
+}
+
+.pdfpro-import-button {
+  min-height: 34px;
+  padding: 0 10px;
+  border-color: #315776;
+  background: #164c73;
+  white-space: nowrap;
+}
+
+.pdfpro-import-button:hover {
+  background: #1c6090;
+}
+
+.pdfpro-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  clip-path: inset(50%);
+}
+
+.pdfpro-workspace {
+  position: relative;
+  min-height: 0;
+  flex: 1;
+}
+
+.pdfpro-processing,
+.pdfpro-explorer {
+  position: absolute;
+  inset: 0;
+  display: none;
+  min-height: 0;
+}
+
+.pdfpro-processing.active,
+.pdfpro-explorer.active {
+  display: flex;
+}
+
+.pdfpro-pdf-frame {
+  width: 100%;
+  height: 100%;
+  border: 0;
+  background: #101722;
+}
+
+.pdfpro-sidebar {
+  display: flex;
+  width: 190px;
+  min-width: 155px;
+  flex-direction: column;
+  gap: 3px;
+  overflow-y: auto;
+  padding: 15px 9px;
+  border-right: 1px solid #29384b;
+  background: #141f2e;
+}
+
+.pdfpro-sidebar-label {
+  margin: 0 8px 5px;
+  color: #8297b0;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
+
+.pdfpro-sidebar-spaced {
+  margin-top: 22px;
+}
+
+.pdfpro-sidebar > button {
+  display: flex;
+  min-height: 34px;
+  align-items: center;
+  gap: 9px;
+  padding: 0 9px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  color: #bfcbda;
+  background: transparent;
+  cursor: pointer;
+  text-align: left;
+}
+
+.pdfpro-sidebar > button:hover,
+.pdfpro-sidebar > button.selected {
+  color: #f1f7ff;
+  background: #203b57;
+}
+
+.pdfpro-sidebar > button.selected {
+  border-color: #315776;
+}
+
+.pdfpro-count {
+  margin-left: auto;
+  color: #9eb4cc;
+  font-size: 11px;
+}
+
+.pdfpro-sidebar-note {
+  margin: 6px 8px;
+  color: #8297b0;
+  font-size: 10px;
+  line-height: 1.5;
+}
+
+.pdfpro-explorer-content {
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+  padding: 14px 18px 10px;
+}
+
+.pdfpro-explorer-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.pdfpro-breadcrumbs,
+.pdfpro-crumb {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: #9aacc2;
+  font-size: 11px;
+}
+
+.pdfpro-breadcrumbs button {
+  padding: 2px;
+  border: 0;
+  color: #b7c8dd;
+  background: transparent;
+  cursor: pointer;
+}
+
+.pdfpro-breadcrumbs button:hover {
+  color: #fff;
+  text-decoration: underline;
+}
+
+.pdfpro-explorer-heading h1 {
+  margin: 5px 0 0;
+  font-size: 18px;
+  font-weight: 650;
+}
+
+.pdfpro-icon-button {
+  width: 34px;
+  height: 34px;
+  border-color: #30445c;
+  color: #cad7e7;
+}
+
+.pdfpro-explorer-controls {
+  display: flex;
+  min-height: 38px;
+  align-items: center;
+  gap: 8px;
+  margin-top: 13px;
+}
+
+.pdfpro-search {
+  display: flex;
+  min-width: 130px;
+  height: 34px;
+  flex: 1;
+  align-items: center;
+  gap: 7px;
+  padding: 0 9px;
+  border: 1px solid #30445c;
+  border-radius: 6px;
+  color: #8fa4bd;
+  background: #111b29;
+}
+
+.pdfpro-search input {
+  width: 100%;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  color: #e8eef8;
+  background: transparent;
+}
+
+.pdfpro-search input::placeholder {
+  color: #7d91a9;
+}
+
+.pdfpro-explorer-controls select {
+  max-width: 145px;
+  height: 34px;
+  padding: 0 25px 0 8px;
+  border: 1px solid #30445c;
+  border-radius: 6px;
+  outline: none;
+  color: #cfdaea;
+  background: #111b29;
+  font-size: 11px;
+}
+
+.pdfpro-view-switch {
+  display: flex;
+  height: 34px;
+  padding: 2px;
+  border: 1px solid #30445c;
+  border-radius: 7px;
+  background: #111b29;
+}
+
+.pdfpro-view-switch button {
+  width: 30px;
+  color: #a9bad0;
+}
+
+.pdfpro-view-switch button.selected {
+  color: #fff;
+  background: #2a4967;
+}
+
+.pdfpro-file-location {
+  padding: 10px 1px 7px;
+  color: #8398b1;
+  font-size: 10px;
+}
+
+.pdfpro-file-list {
+  position: relative;
+  min-height: 0;
+  flex: 1;
+  overflow: auto;
+}
+
+.pdfpro-file-list.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+  align-content: start;
+  gap: 9px;
+}
+
+.pdfpro-file-card {
+  display: flex;
+  min-width: 0;
+  min-height: 124px;
+  flex-direction: column;
+  align-items: center;
+  padding: 9px 7px 7px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  color: #d7e1ef;
+  background: transparent;
+  cursor: default;
+  text-align: center;
+}
+
+.pdfpro-file-card:hover {
+  border-color: #304d69;
+  background: #1b2b3d;
+}
+
+.pdfpro-card-preview {
+  display: grid;
+  width: 100%;
+  height: 75px;
+  place-items: center;
+  overflow: hidden;
+  color: #8fb9e6;
+}
+
+.pdfpro-folder-icon {
+  color: #f6c75c;
+  fill: #f6c75c33;
+}
+
+.pdfpro-pdf-icon {
+  color: #ff7b78;
+}
+
+.pdfpro-thumbnail {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.pdfpro-file-placeholder {
+  display: grid;
+  width: 64px;
+  height: 64px;
+  place-items: center;
+  border: 1px solid #30445c;
+  border-radius: 8px;
+  background: #172536;
+}
+
+.pdfpro-card-name {
+  width: 100%;
+  overflow: hidden;
+  margin-top: 5px;
+  font-size: 11px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pdfpro-card-meta {
+  margin-top: 3px;
+  color: #8196af;
+  font-size: 9px;
+}
+
+.pdfpro-file-list.list {
+  display: flex;
+  flex-direction: column;
+}
+
+.pdfpro-file-row {
+  display: grid;
+  min-height: 36px;
+  grid-template-columns: minmax(160px, 1fr) 80px 75px minmax(110px, 150px);
+  align-items: center;
+  gap: 9px;
+  padding: 0 8px;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  color: #c6d3e2;
+  background: transparent;
+  cursor: default;
+  text-align: left;
+  font-size: 11px;
+}
+
+.pdfpro-file-row:hover {
+  border-color: #304d69;
+  background: #1b2b3d;
+}
+
+.pdfpro-row-name {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 9px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pdfpro-file-row > span:last-child {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: #8ea1b8;
+  font-size: 10px;
+}
+
+.pdfpro-list-footer {
+  display: grid;
+  grid-template-columns: minmax(160px, 1fr) 80px 75px minmax(110px, 150px);
+  gap: 9px;
+  padding: 8px;
+  border-top: 1px solid #29384b;
+  color: #8297b0;
+  font-size: 9px;
+}
+
+.pdfpro-empty {
+  display: flex;
+  min-height: 220px;
+  grid-column: 1 / -1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  color: #8fa4bd;
+  text-align: center;
+}
+
+.pdfpro-empty strong {
+  color: #dbe5f1;
+  font-size: 13px;
+}
+
+.pdfpro-empty span {
+  max-width: 360px;
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.pdfpro-empty button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 4px;
+  padding: 7px 10px;
+  border: 1px solid #315776;
+  border-radius: 6px;
+  background: #164c73;
+  cursor: pointer;
+}
+
+.pdfpro-image-viewer,
+.pdfpro-text-viewer {
+  position: absolute;
+  z-index: 5;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  background: #0c131d;
+}
+
+.pdfpro-viewer-toolbar {
+  display: flex;
+  min-height: 52px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 7px 12px;
+  border-bottom: 1px solid #29384b;
+  background: #172536;
+}
+
+.pdfpro-viewer-title,
+.pdfpro-viewer-actions {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 9px;
+}
+
+.pdfpro-viewer-title > button,
+.pdfpro-viewer-actions > button {
+  display: grid;
+  width: 32px;
+  height: 32px;
+  flex: 0 0 auto;
+  place-items: center;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  color: #d3deeb;
+  background: transparent;
+  cursor: pointer;
+}
+
+.pdfpro-viewer-title > button:hover,
+.pdfpro-viewer-actions > button:hover {
+  border-color: #30445c;
+  background: #26384c;
+}
+
+.pdfpro-viewer-title > div {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.pdfpro-viewer-title strong {
+  overflow: hidden;
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pdfpro-viewer-title span,
+.pdfpro-viewer-actions > span {
+  color: #93a8c0;
+  font-size: 10px;
+  white-space: nowrap;
+}
+
+.pdfpro-viewer-actions {
+  gap: 4px;
+}
+
+.pdfpro-action-divider {
+  width: 1px;
+  height: 23px;
+  margin: 0 4px;
+  background: #35485f;
+}
+
+.pdfpro-image-stage {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  overflow: auto;
+  padding: 18px;
+  color: #9eb1c8;
+  background-color: #101722;
+  background-image: linear-gradient(45deg, #162231 25%, transparent 25%),
+    linear-gradient(-45deg, #162231 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, #162231 75%),
+    linear-gradient(-45deg, transparent 75%, #162231 75%);
+  background-position:
+    0 0,
+    0 8px,
+    8px -8px,
+    -8px 0;
+  background-size: 16px 16px;
+}
+
+.pdfpro-image-stage img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  transition: transform 120ms ease;
+}
+
+.pdfpro-error {
+  color: #fda4af;
+}
+
+.pdfpro-text-viewer pre {
+  min-height: 0;
+  flex: 1;
+  overflow: auto;
+  margin: 0;
+  padding: 18px;
+  color: #dbe7f5;
+  background: #101722;
+  font: 12px/1.65 Consolas, monospace;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.pdfpro-notice {
+  position: absolute;
+  z-index: 8;
+  right: 14px;
+  bottom: 14px;
+  max-width: min(440px, calc(100% - 28px));
+  padding: 10px 13px;
+  border: 1px solid #35516e;
+  border-radius: 8px;
+  color: #eef6ff;
+  background: #1b2e44;
+  box-shadow: 0 8px 24px #0006;
+  font-size: 11px;
+}
+
+@media (max-width: 740px) {
+  .pdfpro-toolbar {
+    flex-wrap: wrap;
+    gap: 7px;
+  }
+
+  .pdfpro-brand {
+    min-width: 140px;
+    flex: 1;
+  }
+
+  .pdfpro-tabs {
+    order: 3;
+    width: 100%;
+    flex-basis: 100%;
+  }
+
+  .pdfpro-tabs button {
+    flex: 1;
+    padding: 0 5px;
+    font-size: 11px;
+  }
+
+  .pdfpro-sidebar {
+    width: 145px;
+    min-width: 125px;
+    padding-inline: 5px;
+  }
+
+  .pdfpro-explorer-content {
+    padding: 10px;
+  }
+
+  .pdfpro-explorer-controls {
+    flex-wrap: wrap;
+  }
+
+  .pdfpro-search {
+    flex-basis: 100%;
+  }
+
+  .pdfpro-explorer-controls select {
+    max-width: 120px;
+    flex: 1;
+  }
+
+  .pdfpro-file-row,
+  .pdfpro-list-footer {
+    grid-template-columns: minmax(120px, 1fr) 60px 60px;
+  }
+
+  .pdfpro-file-row > span:last-child,
+  .pdfpro-list-footer span:last-child {
+    display: none;
+  }
+}
+
+@media (max-width: 520px) {
+  .pdfpro-sidebar {
+    width: 42px;
+    min-width: 42px;
+    padding-inline: 4px;
+  }
+
+  .pdfpro-sidebar-label,
+  .pdfpro-sidebar-note,
+  .pdfpro-sidebar > button:not(:first-of-type) {
+    display: none;
+  }
+
+  .pdfpro-sidebar > button {
+    justify-content: center;
+    padding: 0;
+    font-size: 0;
+  }
+
+  .pdfpro-count {
+    display: none;
+  }
+
+  .pdfpro-file-list.grid {
+    grid-template-columns: repeat(auto-fill, minmax(88px, 1fr));
+  }
+
+  .pdfpro-file-card {
+    min-height: 110px;
+  }
+
+  .pdfpro-viewer-actions {
+    gap: 0;
+  }
+
+  .pdfpro-viewer-actions > button {
+    width: 27px;
+  }
+}
+
+.pdfpro {
+  color-scheme: light;
+  --pdfpro-ink: #17243a;
+  --pdfpro-muted: #64748b;
+  --pdfpro-border: #e1e8f1;
+  --pdfpro-accent: #2563eb;
+  color: var(--pdfpro-ink);
+  background: radial-gradient(ellipse at 86% 0%, #eaf1ff 0, transparent 36%), linear-gradient(145deg, #f7f9fc, #f1f5fa);
+  font-family: "Segoe UI", "Segoe UI Variable", system-ui, sans-serif;
+}
+
+.pdfpro button {
+  font-family: inherit;
+  transition: transform .15s ease, color .15s ease, background-color .15s ease, border-color .15s ease, box-shadow .15s ease;
+}
+
+.pdfpro button:active:not(:disabled) {
+  transform: scale(.985);
+}
+
+.pdfpro button:focus-visible,
+.pdfpro input:focus-visible,
+.pdfpro select:focus-visible {
+  outline: 0;
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, .2);
+}
+
+.pdfpro-toolbar,
+.pdfpro-viewer-toolbar {
+  border-color: rgba(148, 163, 184, .24);
+  color: var(--pdfpro-ink);
+  background: rgba(255, 255, 255, .86);
+  box-shadow: 0 4px 18px rgba(15, 23, 42, .04);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+}
+
+.pdfpro-brand-icon {
+  border: 1px solid #dbe7ff;
+  border-radius: 12px;
+  color: #fff;
+  background: linear-gradient(135deg, #2c6de9, #4f5fd4);
+  box-shadow: 0 5px 12px rgba(37, 99, 235, .16);
+}
+
+.pdfpro-brand strong {
+  color: #17243a;
+  font-weight: 700;
+  letter-spacing: .015em;
+}
+
+.pdfpro-brand div > span {
+  color: var(--pdfpro-muted);
+}
+
+.pdfpro-tabs {
+  gap: 6px;
+}
+
+.pdfpro-tabs button {
+  border-color: transparent;
+  border-radius: 9px;
+  color: #526078;
+}
+
+.pdfpro-tabs button:hover,
+.pdfpro-icon-button:hover,
+.pdfpro-view-switch button:hover {
+  border-color: #e1e8f1;
+  color: #26364e;
+  background: #f3f6fb;
+}
+
+.pdfpro-tabs button.active {
+  border-color: #d7e4fb;
+  color: #214da6;
+  background: linear-gradient(145deg, #eef5ff, #f1f0ff);
+  box-shadow: inset 0 0 0 1px rgba(37, 99, 235, .05);
+}
+
+.pdfpro-import-button,
+.pdfpro-empty button {
+  border-color: #2563eb;
+  border-radius: 10px;
+  color: #fff;
+  background: linear-gradient(135deg, #2c6de9, #4f5fd4);
+  box-shadow: 0 5px 12px rgba(37, 99, 235, .16);
+}
+
+.pdfpro-import-button:hover,
+.pdfpro-empty button:hover {
+  border-color: #1d4ed8;
+  color: #fff;
+  background: linear-gradient(135deg, #1d5ed5, #454fc4);
+  box-shadow: 0 7px 16px rgba(37, 99, 235, .2);
+}
+
+.pdfpro-workspace,
+.pdfpro-pdf-frame {
+  background: #f4f7fb;
+}
+
+.pdfpro-sidebar {
+  border-right-color: var(--pdfpro-border);
+  background: rgba(255, 255, 255, .78);
+}
+
+.pdfpro-sidebar-label {
+  color: #718096;
+}
+
+.pdfpro-sidebar > button {
+  border-radius: 9px;
+  color: #526078;
+}
+
+.pdfpro-sidebar > button:hover,
+.pdfpro-sidebar > button.selected {
+  border-color: #e1e8f1;
+  color: #1d4ed8;
+  background: #eaf1ff;
+}
+
+.pdfpro-sidebar > button.selected {
+  border-color: #d7e4fb;
+  box-shadow: inset 3px 0 #2563eb;
+}
+
+.pdfpro-count,
+.pdfpro-sidebar-note,
+.pdfpro-file-location {
+  color: var(--pdfpro-muted);
+}
+
+.pdfpro-explorer-content {
+  background: transparent;
+}
+
+.pdfpro-breadcrumbs,
+.pdfpro-crumb {
+  color: #718096;
+}
+
+.pdfpro-breadcrumbs button {
+  border-radius: 5px;
+  color: #315fcb;
+}
+
+.pdfpro-breadcrumbs button:hover {
+  color: #1d4ed8;
+}
+
+.pdfpro-explorer-heading h1 {
+  color: #17243a;
+  font-weight: 700;
+}
+
+.pdfpro-icon-button {
+  border-color: #d8e0eb;
+  border-radius: 9px;
+  color: #526078;
+  background: rgba(255, 255, 255, .86);
+}
+
+.pdfpro-explorer-controls select,
+.pdfpro-search,
+.pdfpro-view-switch {
+  border-color: #d8e0eb;
+  border-radius: 9px;
+  color: #33445d;
+  background: #fff;
+  box-shadow: inset 0 1px 2px rgba(15, 23, 42, .025);
+}
+
+.pdfpro-search:focus-within {
+  border-color: #82a8f7;
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, .13);
+}
+
+.pdfpro-search input {
+  color: #1e293b;
+}
+
+.pdfpro-search input::placeholder {
+  color: #94a3b8;
+}
+
+.pdfpro-view-switch button {
+  border-radius: 6px;
+  color: #64748b;
+}
+
+.pdfpro-view-switch button.selected {
+  color: #214da6;
+  background: #eaf1ff;
+}
+
+.pdfpro-file-card,
+.pdfpro-file-row {
+  border-color: transparent;
+  border-radius: 10px;
+  color: #33445d;
+  transition: transform .15s ease, background-color .15s ease, border-color .15s ease, box-shadow .15s ease;
+}
+
+.pdfpro-file-card:hover,
+.pdfpro-file-row:hover {
+  border-color: #dce6f4;
+  color: #26364e;
+  background: rgba(255, 255, 255, .88);
+  box-shadow: 0 4px 12px rgba(15, 23, 42, .045);
+}
+
+.pdfpro-card-preview {
+  color: #6684b1;
+}
+
+.pdfpro-file-placeholder {
+  border-color: #dbe7ff;
+  border-radius: 12px;
+  background: linear-gradient(145deg, #eff6ff, #f1f0ff);
+}
+
+.pdfpro-card-name {
+  color: #26364e;
+  font-weight: 600;
+}
+
+.pdfpro-card-meta,
+.pdfpro-file-row > span:last-child,
+.pdfpro-list-footer {
+  color: var(--pdfpro-muted);
+}
+
+.pdfpro-list-footer {
+  border-top-color: var(--pdfpro-border);
+}
+
+.pdfpro-empty {
+  color: #718096;
+}
+
+.pdfpro-empty strong {
+  color: #26364e;
+}
+
+.pdfpro-image-viewer,
+.pdfpro-text-viewer {
+  background: #f4f7fb;
+}
+
+.pdfpro-viewer-title > button,
+.pdfpro-viewer-actions > button {
+  border-radius: 9px;
+  color: #526078;
+}
+
+.pdfpro-viewer-title > button:hover,
+.pdfpro-viewer-actions > button:hover {
+  border-color: #d8e0eb;
+  background: #f3f6fb;
+}
+
+.pdfpro-viewer-title strong {
+  color: #17243a;
+}
+
+.pdfpro-viewer-title span,
+.pdfpro-viewer-actions > span {
+  color: var(--pdfpro-muted);
+}
+
+.pdfpro-action-divider {
+  background: #d8e0eb;
+}
+
+.pdfpro-image-stage {
+  color: #64748b;
+  background-color: #f4f7fb;
+  background-image: linear-gradient(45deg, #e8edf5 25%, transparent 25%),
+    linear-gradient(-45deg, #e8edf5 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, #e8edf5 75%),
+    linear-gradient(-45deg, transparent 75%, #e8edf5 75%);
+}
+
+.pdfpro-text-viewer pre {
+  border-top: 1px solid var(--pdfpro-border);
+  color: #33445d;
+  background: #f8fafc;
+  font-family: "Segoe UI", "Segoe UI Variable", system-ui, sans-serif;
+  font-size: 13px;
+}
+
+.pdfpro-notice {
+  border-color: #dbe7ff;
+  border-radius: 12px;
+  color: #214da6;
+  background: rgba(255, 255, 255, .96);
+  box-shadow: 0 10px 28px rgba(15, 23, 42, .12);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+}

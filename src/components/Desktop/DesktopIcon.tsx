@@ -1,8 +1,10 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { useOS } from '../../context/OSContext';
 import { AppIcon } from '../UI/AppIcon';
-import { FileItem, ContextMenuOption } from '../../types/os';
+import { FileThumbnailOrIcon } from '../UI/FileThumbnailOrIcon';
+import { FileItem, ContextMenuOption, HtmlAppLaunchInfo } from '../../types/os';
 import { FileSystemService } from '../../services/fileSystemService';
+import { classifyFile, formatFileSize } from '../../utils/fileVisuals';
 import {
   ExternalLink,
   Edit2,
@@ -17,6 +19,7 @@ interface DesktopIconProps {
   iconName: string;
   isApp?: boolean;
   appId?: string;
+  htmlApp?: HtmlAppLaunchInfo;
   fileItem?: FileItem;
   position?: { x: number; y: number };
   onMove?: (id: string, x: number, y: number) => void;
@@ -28,12 +31,14 @@ export const DesktopIcon: React.FC<DesktopIconProps> = ({
   iconName,
   isApp = false,
   appId,
+  htmlApp,
   fileItem,
   position,
   onMove,
 }) => {
   const {
     openApp,
+    requestOpenHtmlApp,
     settings,
     openContextMenu,
     selectedDesktopIconIds,
@@ -65,15 +70,64 @@ export const DesktopIcon: React.FC<DesktopIconProps> = ({
   }, [isRenaming]);
 
   const handleOpen = () => {
-    if (isApp && appId) {
+    if (htmlApp) {
+      requestOpenHtmlApp(htmlApp);
+    } else if (isApp && appId) {
       openApp(appId);
     } else if (fileItem) {
-      if (fileItem.type === 'folder') {
-        openApp('explorer', { initialFolderId: fileItem.id });
-      } else if (fileItem.extension === 'txt' || !fileItem.extension) {
-        openApp('notepad', { initialFileId: fileItem.id, initialContent: fileItem.content, initialTitle: fileItem.name });
-      } else {
-        openApp('explorer', { initialFolderId: fileItem.parentId });
+      const cls = classifyFile(fileItem);
+      switch (cls.openTarget) {
+        case 'folder':
+          openApp('explorer', { initialFolderId: fileItem.id });
+          break;
+        case 'app':
+          if (fileItem.appId) openApp(fileItem.appId);
+          break;
+        case 'htmlapp':
+          if (fileItem.htmlAppId && fileItem.htmlUrl) {
+            requestOpenHtmlApp({
+              htmlAppId: fileItem.htmlAppId,
+              name: fileItem.name,
+              url: fileItem.htmlUrl,
+              icon: fileItem.icon || 'globe',
+            });
+          }
+          break;
+        case 'mediaviewer':
+          openApp('mediaviewer', {
+            fileId: fileItem.id,
+            fileUrl: fileItem.content,
+            fileName: fileItem.name,
+            extension: cls.extension.toLowerCase(),
+            folderId: fileItem.parentId,
+          });
+          break;
+        case 'mediaplayer':
+          openApp('mediaplayer', { fileUrl: fileItem.content, fileName: fileItem.name });
+          break;
+        case 'writer':
+          openApp('writer', { fileId: fileItem.id, content: fileItem.content, title: fileItem.name });
+          break;
+        case 'calc':
+          openApp('calc', { fileId: fileItem.id, content: fileItem.content, title: fileItem.name });
+          break;
+        case 'impress':
+          openApp('impress', { fileId: fileItem.id, content: fileItem.content, title: fileItem.name });
+          break;
+        case 'notepad':
+          openApp('notepad', {
+            initialFileId: fileItem.id,
+            initialContent: fileItem.content,
+            initialTitle: fileItem.name,
+          });
+          break;
+        default:
+          addNotification(
+            'Formato sin visor integrado',
+            `El archivo "${fileItem.name}" (${cls.typeLabel}) está almacenado correctamente.`,
+            'Escritorio'
+          );
+          break;
       }
     }
   };
@@ -115,9 +169,13 @@ export const DesktopIcon: React.FC<DesktopIconProps> = ({
         icon: <Trash2 size={14} className="text-red-500" />,
         action: () => {
           if (fileItem) {
-            FileSystemService.moveToRecycleBin(fileItem.id);
-            refreshFiles();
-            addNotification('Elemento eliminado', `"${fileItem.name}" se movió a la papelera de reciclaje`, 'Papelera');
+            const moved = FileSystemService.moveToRecycleBin(fileItem.id);
+            if (moved) {
+              refreshFiles();
+              addNotification('Elemento eliminado', `"${fileItem.name}" se movió a la papelera de reciclaje`, 'Papelera');
+            } else {
+              addNotification('Aviso del sistema', `No se pueden eliminar las carpetas o aplicaciones del sistema.`, 'Sistema');
+            }
           } else {
             addNotification('Aviso del sistema', `No se pueden eliminar las aplicaciones del sistema.`, 'Sistema');
           }
@@ -130,7 +188,7 @@ export const DesktopIcon: React.FC<DesktopIconProps> = ({
         icon: <Info size={14} />,
         action: () => {
           const info = fileItem
-            ? `Tipo: ${fileItem.type === 'folder' ? 'Carpeta de archivos' : fileItem.extension?.toUpperCase() + ' Documento'}\nUbicación: ${fileItem.path}\nTamaño: ${fileItem.size ? `${fileItem.size} bytes` : '0 bytes'}\nModificado: ${new Date(fileItem.updatedAt).toLocaleString()}`
+            ? `Tipo: ${classifyFile(fileItem).typeLabel}\nUbicación: ${fileItem.path}\nTamaño: ${formatFileSize(fileItem.size, fileItem.type === 'folder')}\nModificado: ${new Date(fileItem.updatedAt).toLocaleString()}`
             : `Aplicación de Windows 11\nNombre: ${name}\nEstado: Sistema Integrado`;
           addNotification(`Propiedades de ${name}`, info, 'Propiedades');
         },
@@ -223,7 +281,16 @@ export const DesktopIcon: React.FC<DesktopIconProps> = ({
       }
     >
       <div className="relative flex items-center justify-center p-1 drop-shadow-md transition-transform group-hover:scale-105 group-active:scale-95">
-        <AppIcon name={iconName} size={sizeClasses.icon} />
+        {fileItem ? (
+          <FileThumbnailOrIcon
+            file={fileItem}
+            size={sizeClasses.icon}
+            variant="desktop"
+            showExtBadge={settings.iconSize !== 'small'}
+          />
+        ) : (
+          <AppIcon name={iconName} size={sizeClasses.icon} />
+        )}
       </div>
 
       {settings.showIconLabels && (

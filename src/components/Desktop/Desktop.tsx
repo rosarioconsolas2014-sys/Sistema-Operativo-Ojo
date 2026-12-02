@@ -1,9 +1,10 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react';
-import { useOS } from '../../context/OSContext';
+import { useOS, resolveWallpaperUrl } from '../../context/OSContext';
 import { DesktopIcon } from './DesktopIcon';
 import { ContextMenu } from './ContextMenu';
-import { ContextMenuOption } from '../../types/os';
+import { ContextMenuOption, HtmlAppLaunchInfo } from '../../types/os';
 import { FileSystemService } from '../../services/fileSystemService';
+import { HTML_APPS } from '../../apps/htmlApps';
 import {
   Eye,
   ArrowUpDown,
@@ -197,8 +198,14 @@ export const Desktop: React.FC = () => {
     openContextMenu(e, options);
   };
 
-  // Base system apps on desktop
-  const systemDesktopApps = [
+  // Base system apps and direct HTML shortcuts on desktop
+  const systemDesktopApps: Array<{
+    id: string;
+    name: string;
+    iconName: string;
+    appId?: string;
+    htmlApp?: HtmlAppLaunchInfo;
+  }> = [
     { id: 'app_explorer', name: 'Este Equipo', iconName: 'folder', appId: 'explorer' },
     { id: 'app_recyclebin', name: 'Papelera de reciclaje', iconName: 'trash-2', appId: 'recyclebin' },
     { id: 'app_browser', name: 'Microsoft Edge', iconName: 'globe', appId: 'browser' },
@@ -207,6 +214,16 @@ export const Desktop: React.FC = () => {
     { id: 'app_paint', name: 'Paint', iconName: 'palette', appId: 'paint' },
     { id: 'app_terminal', name: 'Terminal', iconName: 'terminal', appId: 'terminal' },
     { id: 'app_settings', name: 'Configuración', iconName: 'settings', appId: 'settings' },
+    { id: 'app_libreoffice', name: 'LibreOffice', iconName: 'libreoffice', appId: 'libreoffice' },
+    { id: 'app_mediaviewer', name: 'Visor Multimedia', iconName: 'mediaviewer', appId: 'mediaviewer' },
+    { id: 'app_testred', name: 'Test Red', iconName: 'testred', appId: 'testred' },
+    { id: 'app_ocrstudio', name: 'OCR STUDIO', iconName: 'ocrstudio', appId: 'ocrstudio' },
+    { id: 'app_formulariosstudio', name: 'Formularios Studio', iconName: 'formulariosstudio', appId: 'formulariosstudio' },
+    { id: 'app_webcamtest', name: 'Webcam Test', iconName: 'webcamtest', appId: 'webcamtest' },
+    { id: 'app_voicestudio', name: 'VOICE STUDIO', iconName: 'voicestudio', appId: 'voicestudio' },
+    { id: 'app_filedesk', name: 'FileDesk', iconName: 'filedesk', appId: 'filedesk' },
+    { id: 'html_ocr', name: 'OCR', iconName: 'ocr', htmlApp: HTML_APPS['ocr'] },
+    { id: 'html_qrstudio', name: 'QR Studio', iconName: 'qrstudio', htmlApp: HTML_APPS['qr-studio'] },
   ];
 
   // Sorted user files
@@ -236,8 +253,9 @@ export const Desktop: React.FC = () => {
     if (wallpaper.type === 'gradient') {
       return { background: wallpaper.value };
     }
+    const resolvedUrl = resolveWallpaperUrl(wallpaper.value);
     return {
-      backgroundImage: `url(${wallpaper.value})`,
+      backgroundImage: `url(${resolvedUrl})`,
       backgroundSize: wallpaper.fit || 'cover',
       backgroundPosition: 'center',
       backgroundRepeat: wallpaper.fit === 'tile' ? 'repeat' : 'no-repeat',
@@ -266,15 +284,16 @@ export const Desktop: React.FC = () => {
         }`}
         onClick={() => setSelectedDesktopIconIds([])}
       >
-        {/* System Apps */}
+        {/* System Apps & HTML Shortcuts */}
         {systemDesktopApps.map((app, index) => (
           <DesktopIcon
             key={app.id}
             id={app.id}
             name={app.name}
             iconName={app.iconName}
-            isApp
+            isApp={Boolean(app.appId)}
             appId={app.appId}
+            htmlApp={app.htmlApp}
             position={
               !settings.autoArrangeIcons
                 ? iconPositions[app.id] || { x: 20, y: 20 + index * 96 }
@@ -290,7 +309,7 @@ export const Desktop: React.FC = () => {
             key={file.id}
             id={file.id}
             name={file.name}
-            iconName={file.type === 'folder' ? 'folder' : 'file-text'}
+            iconName={file.icon || (file.type === 'folder' ? 'folder' : 'file-text')}
             fileItem={file}
             position={
               !settings.autoArrangeIcons

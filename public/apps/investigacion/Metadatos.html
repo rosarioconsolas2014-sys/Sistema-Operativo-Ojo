@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Analizador Forense de Metadatos</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/exifr@7.1.3/dist/full.umd.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jsmediatags/3.9.7/jsmediatags.min.js"></script>
+  <style>
+    :root {
+      --win-accent: #0067c0;
+      --win-accent-hover: #005a9e;
+      --win-accent-soft: rgba(0, 103, 192, 0.1);
+      --win-surface: rgba(255, 255, 255, 0.92);
+      --win-border: rgba(15, 23, 42, 0.08);
+      --win-border-strong: rgba(15, 23, 42, 0.14);
+      --win-text: #111827;
+      --win-muted: #5b6778;
+      --win-shadow: 0 2px 10px rgba(15, 23, 42, 0.045), 0 1px 2px rgba(15, 23, 42, 0.03);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      background:
+        radial-gradient(circle at 10% 8%, rgba(0, 120, 212, 0.07), transparent 42%),
+        radial-gradient(circle at 90% 10%, rgba(14, 165, 233, 0.055), transparent 36%),
+        #f3f6fb;
+      color: var(--win-text);
+      min-height: 100vh;
+      font-family: 'Segoe UI Variable', 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+      font-variant-numeric: tabular-nums;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(100, 116, 139, 0.28); border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(100, 116, 139, 0.45); }
+
+    .fluent-header {
+      background: rgba(255, 255, 255, 0.84);
+      backdrop-filter: blur(18px) saturate(160%);
+      -webkit-backdrop-filter: blur(18px) saturate(160%);
+      border: 1px solid var(--win-border);
+      border-radius: 14px;
+      padding: 16px 20px;
+      box-shadow: var(--win-shadow);
+    }
+
+    .app-badge {
+      width: 46px;
+      height: 46px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #0078d4, #0284c7);
+      color: #ffffff;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 22px;
+      box-shadow: 0 4px 12px rgba(0, 120, 212, 0.24);
+      flex-shrink: 0;
+    }
+
+    .header-subtitle {
+      color: var(--win-muted);
+      font-size: 0.83rem;
+    }
+
+    .drop-zone {
+      border: 1.5px dashed rgba(0, 103, 192, 0.35);
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.88);
+      box-shadow: var(--win-shadow);
+      transition: border-color 180ms ease, background-color 180ms ease, box-shadow 180ms ease, transform 180ms ease;
+      cursor: pointer;
+    }
+
+    .drop-zone:hover {
+      border-color: var(--win-accent);
+      background: rgba(255, 255, 255, 0.98);
+      box-shadow: 0 8px 24px rgba(0, 103, 192, 0.08);
+    }
+
+    .drop-zone.dragover {
+      background: rgba(0, 120, 212, 0.07);
+      border-color: var(--win-accent);
+      box-shadow: 0 0 0 4px rgba(0, 103, 192, 0.14);
+      transform: translateY(-1px);
+    }
+
+    .drop-icon-wrap {
+      width: 64px;
+      height: 64px;
+      margin: 0 auto;
+      border-radius: 16px;
+      background: var(--win-accent-soft);
+      color: var(--win-accent);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 30px;
+    }
+
+    .card-fluent {
+      background: var(--win-surface);
+      border: 1px solid var(--win-border);
+      border-radius: 14px;
+      box-shadow: var(--win-shadow);
+      transition: box-shadow 160ms ease;
+    }
+
+    .card-fluent-title {
+      color: #0f172a;
+      font-weight: 600;
+      font-size: 0.94rem;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .card-fluent-title i {
+      color: var(--win-accent);
+    }
+
+    .btn {
+      border-radius: 8px;
+      font-weight: 500;
+      transition: all 150ms cubic-bezier(0.2, 0, 0, 1);
+    }
+
+    .btn:active:not(:disabled) {
+      transform: scale(0.98);
+    }
+
+    .btn-primary {
+      background: var(--win-accent);
+      border-color: var(--win-accent);
+      color: #ffffff;
+    }
+
+    .btn-primary:hover, .btn-primary:focus-visible {
+      background: var(--win-accent-hover);
+      border-color: var(--win-accent-hover);
+    }
+
+    .btn-fluent-neutral {
+      background: #ffffff;
+      border: 1px solid var(--win-border-strong);
+      color: #1e293b;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    }
+
+    .btn-fluent-neutral:hover:not(:disabled) {
+      background: #f8fafc;
+      border-color: rgba(15, 23, 42, 0.22);
+      color: #0f172a;
+    }
+
+    .btn-fluent-neutral:disabled {
+      opacity: 0.48;
+      background: #f8fafc;
+    }
+
+    .form-control {
+      border-radius: 8px;
+      border: 1px solid var(--win-border-strong);
+      border-bottom: 1.5px solid rgba(15, 23, 42, 0.24);
+      background-color: #ffffff;
+      color: var(--win-text);
+      transition: border-color 150ms ease, box-shadow 150ms ease;
+    }
+
+    .form-control:focus {
+      border-color: var(--win-accent);
+      border-bottom-color: var(--win-accent);
+      box-shadow: 0 0 0 3px rgba(0, 103, 192, 0.16);
+    }
+
+    .table-wrap {
+      border: 1px solid var(--win-border);
+      border-radius: 10px;
+      overflow: auto;
+      background: #ffffff;
+    }
+
+    .table thead th {
+      position: sticky;
+      top: 0;
+      z-index: 2;
+      background: #f8fafc;
+      color: #475569;
+      font-size: 0.74rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--win-border-strong);
+    }
+
+    .table tbody td {
+      padding: 9px 12px;
+      border-color: rgba(15, 23, 42, 0.06);
+      vertical-align: top;
+    }
+
+    .table-hover tbody tr:hover {
+      background-color: rgba(0, 103, 192, 0.035);
+    }
+
+    .meta-key {
+      color: #475569;
+      font-family: 'Cascadia Code', ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.82rem;
+      font-weight: 500;
+    }
+
+    .meta-val {
+      color: #0f172a;
+      word-break: break-word;
+      font-size: 0.86rem;
+    }
+
+    .info-line {
+      padding: 4px 0;
+      border-bottom: 1px solid rgba(15, 23, 42, 0.05);
+    }
+
+    .info-line:last-child {
+      border-bottom: 0;
+    }
+
+    .sha-pill {
+      margin-top: 6px;
+      padding: 8px 10px;
+      border-radius: 8px;
+      background: #f8fafc;
+      border: 1px solid var(--win-border);
+      color: #005a9e;
+      font-family: 'Cascadia Code', ui-monospace, monospace;
+      font-size: 0.75rem;
+      word-break: break-all;
+    }
+  </style>
+</head>
+<body class="p-3 p-md-4">
+  <div class="container-xl">
+    <div class="fluent-header d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
+      <div class="d-flex align-items-center gap-3">
+        <div class="app-badge"><i class="bi bi-shield-lock-fill"></i></div>
+        <div>
+          <h1 class="h5 mb-0 fw-semibold">Analizador Forense de Metadatos</h1>
+          <div class="header-subtitle">Inspección local EXIF, GPS, PDF, ZIP/Office, Audio/Video y Hash SHA-256</div>
+        </div>
+      </div>
+      <div class="d-flex gap-2">
+        <button id="exportJsonBtn" class="btn btn-sm btn-primary" disabled>
+          <i class="bi bi-download me-1"></i>Exportar JSON
+        </button>
+        <button id="clearBtn" class="btn btn-sm btn-fluent-neutral" disabled>
+          <i class="bi bi-trash me-1"></i>Limpiar
+        </button>
+      </div>
+    </div>
+
+    <div id="dropZone" class="drop-zone p-4 p-md-5 text-center mb-4">
+      <div class="drop-icon-wrap">
+        <i class="bi bi-file-earmark-medical"></i>
+      </div>
+      <h2 class="h5 mt-3 mb-1 fw-semibold">Arrastra un archivo aquí o haz clic para seleccionar</h2>
+      <p class="text-secondary small mb-3">Imágenes (JPG, PNG, WEBP, TIFF), PDF, Documentos ZIP/DOCX/XLSX, Audio (MP3, WAV) o cualquier archivo</p>
+      <input type="file" id="fileInput" class="d-none">
+      <button type="button" class="btn btn-primary fw-semibold px-4" onclick="document.getElementById('fileInput').click()">
+        <i class="bi bi-folder2-open me-2"></i>Seleccionar archivo
+      </button>
+    </div>
+
+    <div id="resultsArea" class="d-none">
+      <div class="row g-3 mb-3">
+        <div class="col-md-6">
+          <div class="card-fluent p-3 p-md-4 h-100">
+            <h3 class="card-fluent-title mb-3"><i class="bi bi-info-circle"></i>Información General e Integridad</h3>
+            <div id="generalInfo" class="small"></div>
+          </div>
+        </div>
+        <div class="col-md-6">
+          <div class="card-fluent p-3 p-md-4 h-100">
+            <h3 class="card-fluent-title mb-3"><i class="bi bi-geo-alt"></i>Geolocalización y Resumen</h3>
+            <div id="geoInfo" class="small"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card-fluent p-3 p-md-4">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+          <h3 class="card-fluent-title mb-0"><i class="bi bi-list-columns-reverse"></i>Metadatos Extraídos</h3>
+          <input type="text" id="filterInput" class="form-control form-control-sm w-auto" style="min-width: 220px;" placeholder="Filtrar campos...">
+        </div>
+        <div class="table-wrap" style="max-height: 460px;">
+          <table class="table table-hover table-sm align-middle mb-0">
+            <thead>
+              <tr><th style="width: 34%">Campo</th><th>Valor</th></tr>
+            </thead>
+            <tbody id="metaTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    if (window.pdfjsLib) {
+      pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    }
+
+    const dropZone = document.getElementById('dropZone');
+    const fileInput = document.getElementById('fileInput');
+    const resultsArea = document.getElementById('resultsArea');
+    const generalInfo = document.getElementById('generalInfo');
+    const geoInfo = document.getElementById('geoInfo');
+    const metaTableBody = document.getElementById('metaTableBody');
+    const filterInput = document.getElementById('filterInput');
+    const exportJsonBtn = document.getElementById('exportJsonBtn');
+    const clearBtn = document.getElementById('clearBtn');
+
+    let currentReport = null;
+    let flatEntries = [];
+
+    dropZone.addEventListener('dragover', (e) => { e.preventDefault(); dropZone.classList.add('dragover'); });
+    dropZone.addEventListener('dragleave', () => dropZone.classList.remove('dragover'));
+    dropZone.addEventListener('drop', (e) => {
+      e.preventDefault();
+      dropZone.classList.remove('dragover');
+      if (e.dataTransfer.files[0]) analyzeFile(e.dataTransfer.files[0]);
+    });
+    fileInput.addEventListener('change', () => { if (fileInput.files[0]) analyzeFile(fileInput.files[0]); });
+
+    filterInput.addEventListener('input', () => renderTable(filterInput.value));
+    clearBtn.addEventListener('click', () => {
+      currentReport = null;
+      flatEntries = [];
+      resultsArea.classList.add('d-none');
+      exportJsonBtn.disabled = true;
+      clearBtn.disabled = true;
+      fileInput.value = '';
+    });
+
+    exportJsonBtn.addEventListener('click', () => {
+      if (!currentReport) return;
+      const blob = new Blob([JSON.stringify(currentReport, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `metadatos_${currentReport.file.name}.json`;
+      a.click();
+    });
+
+    async function sha256Hex(buffer) {
+      const hash = await crypto.subtle.digest('SHA-256', buffer);
+      return Array.from(new Uint8Array(hash)).map(b => b.toString(16).padStart(2, '0')).join('');
+    }
+
+    function flattenObject(obj, prefix = '', out = []) {
+      if (!obj || typeof obj !== 'object') return out;
+      for (const [k, v] of Object.entries(obj)) {
+        const key = prefix ? `${prefix}.${k}` : k;
+        if (v instanceof Date) {
+          out.push([key, v.toISOString()]);
+        } else if (ArrayBuffer.isView(v)) {
+          out.push([key, `[Binary ${v.byteLength} bytes]`]);
+        } else if (v && typeof v === 'object' && !Array.isArray(v)) {
+          flattenObject(v, key, out);
+        } else if (Array.isArray(v)) {
+          out.push([key, v.map(x => typeof x === 'object' ? JSON.stringify(x) : String(x)).join(', ')]);
+        } else if (v !== undefined && v !== null && v !== '') {
+          out.push([key, String(v)]);
+        }
+      }
+      return out;
+    }
+
+    async function analyzeFile(file) {
+      resultsArea.classList.remove('d-none');
+      metaTableBody.innerHTML = '<tr><td colspan="2" class="text-primary fw-medium py-3 text-center">Analizando archivo...</td></tr>';
+
+      const buffer = await file.arrayBuffer();
+      const sha256 = await sha256Hex(buffer);
+      const report = {
+        file: {
+          name: file.name,
+          size: file.size,
+          type: file.type || 'Desconocido',
+          lastModified: new Date(file.lastModified).toISOString(),
+          sha256,
+        },
+        metadata: {},
+      };
+
+      generalInfo.innerHTML = `
+        <div class="info-line"><strong>Nombre:</strong> ${escapeHtml(file.name)}</div>
+        <div class="info-line"><strong>Tamaño:</strong> ${(file.size / 1024).toFixed(2)} KB (${file.size} bytes)</div>
+        <div class="info-line"><strong>Tipo MIME:</strong> ${escapeHtml(file.type || 'No declarado')}</div>
+        <div class="info-line"><strong>Última modif.:</strong> ${new Date(file.lastModified).toLocaleString()}</div>
+        <div class="pt-2"><strong>SHA-256:</strong><div class="sha-pill">${sha256}</div></div>
+      `;
+
+      let gpsHtml = '<span class="text-secondary">No se detectaron coordenadas GPS embebidas en este archivo.</span>';
+      const ext = file.name.split('.').pop().toLowerCase();
+
+      try {
+        if (window.exifr && (file.type.startsWith('image/') || ['jpg','jpeg','tif','tiff','png','webp','heic'].includes(ext))) {
+          const exif = await exifr.parse(file, { tiff: true, xmp: true, icc: true, iptc: true, jfif: true });
+          if (exif) report.metadata.EXIF = exif;
+          const gps = await exifr.gps(file).catch(() => null);
+          if (gps && typeof gps.latitude === 'number' && typeof gps.longitude === 'number') {
+            report.metadata.GPS = gps;
+            gpsHtml = `
+              <div class="text-success fw-semibold mb-2"><i class="bi bi-check-circle me-1"></i>Coordenadas detectadas</div>
+              <div class="info-line"><strong>Latitud:</strong> ${gps.latitude.toFixed(6)}</div>
+              <div class="info-line"><strong>Longitud:</strong> ${gps.longitude.toFixed(6)}</div>
+              <a class="btn btn-sm btn-outline-primary mt-2" target="_blank" rel="noreferrer" href="https://www.openstreetmap.org/?mlat=${gps.latitude}&mlon=${gps.longitude}#map=16/${gps.latitude}/${gps.longitude}">
+                <i class="bi bi-map me-1"></i>Ver en OpenStreetMap
+              </a>
+            `;
+          }
+        }
+
+        if (window.pdfjsLib && (file.type === 'application/pdf' || ext === 'pdf')) {
+          const pdf = await pdfjsLib.getDocument({ data: buffer.slice(0) }).promise;
+          const meta = await pdf.getMetadata();
+          report.metadata.PDF = { numPages: pdf.numPages, info: meta.info || {}, metadata: meta.metadata ? meta.metadata.getAll() : {} };
+          gpsHtml = `<div class="info-line"><strong>Documento PDF:</strong> ${pdf.numPages} página(s).</div>`;
+        }
+
+        if (window.JSZip && ['zip','docx','xlsx','pptx','odt','ods','odp','kmz'].includes(ext)) {
+          const zip = await JSZip.loadAsync(buffer);
+          const entries = Object.keys(zip.files);
+          report.metadata.ArchivoComprimido = { totalEntradas: entries.length, archivos: entries.slice(0, 60) };
+          if (zip.files['docProps/core.xml']) {
+            report.metadata.OfficeCoreXML = await zip.files['docProps/core.xml'].async('string');
+          }
+        }
+
+        if (window.jsmediatags && (file.type.startsWith('audio/') || ['mp3','m4a','flac','ogg','wav'].includes(ext))) {
+          await new Promise((resolve) => {
+            window.jsmediatags.read(file, {
+              onSuccess: (tag) => { report.metadata.MediaTags = tag.tags; resolve(); },
+              onError: () => resolve(),
+            });
+          });
+        }
+      } catch (err) {
+        report.metadata.ErrorAnalisis = err.message || String(err);
+      }
+
+      geoInfo.innerHTML = gpsHtml;
+      currentReport = report;
+      flatEntries = flattenObject(report.metadata);
+      if (flatEntries.length === 0) {
+        flatEntries = [['Estado', 'Sin metadatos adicionales detectados para este formato.']];
+      }
+      renderTable(filterInput.value);
+      exportJsonBtn.disabled = false;
+      clearBtn.disabled = false;
+    }
+
+    function renderTable(filter = '') {
+      const q = filter.trim().toLowerCase();
+      const filtered = q ? flatEntries.filter(([k, v]) => k.toLowerCase().includes(q) || v.toLowerCase().includes(q)) : flatEntries;
+      metaTableBody.innerHTML = filtered.map(([k, v]) => `
+        <tr>
+          <td class="meta-key">${escapeHtml(k)}</td>
+          <td class="meta-val">${escapeHtml(v)}</td>
+        </tr>
+      `).join('') || '<tr><td colspan="2" class="text-secondary text-center py-3">Sin coincidencias</td></tr>';
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, s => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[s]));
+    }
+  </script>
+</body>
+</html>

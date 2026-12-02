@@ -216,7 +216,20 @@ export const StartMenu: React.FC = () => {
                   <button
                     key={file.id}
                     onClick={() => {
-                      openApp('notepad', { initialFileId: file.id, initialTitle: file.name, initialContent: file.content });
+                      const ext = (file.extension || file.name.split('.').pop() || '').toLowerCase();
+                      if (['jpg', 'jpeg', 'png', 'webp', 'gif', 'bmp', 'svg', 'ico', 'avif', 'tif', 'tiff', 'pdf'].includes(ext)) {
+                        openApp('mediaviewer', {
+                          fileId: file.id,
+                          fileUrl: file.content,
+                          fileName: file.name,
+                          extension: ext,
+                          folderId: file.parentId,
+                        });
+                      } else if (['mp3', 'wav', 'm4a', 'aac', 'flac', 'mp4', 'webm', 'ogg', 'mov'].includes(ext)) {
+                        openApp('mediaplayer', { fileUrl: file.content, fileName: file.name });
+                      } else {
+                        openApp('notepad', { initialFileId: file.id, initialTitle: file.name, initialContent: file.content });
+                      }
                       setStartMenuOpen(false);
                     }}
                     className="flex items-center gap-2.5 p-2 rounded-xl hover:bg-black/5 dark:hover:bg-white/10 transition-colors text-left"

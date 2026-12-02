@@ -2,7 +2,8 @@ import React, { useState, useEffect, useRef } from 'react';
 import { useOS } from '../../context/OSContext';
 import { FileItem } from '../../types/os';
 import { FileSystemService } from '../../services/fileSystemService';
-import { AppIcon } from '../../components/UI/AppIcon';
+import { FileThumbnailOrIcon } from '../../components/UI/FileThumbnailOrIcon';
+import { classifyFile, formatFileSize } from '../../utils/fileVisuals';
 import { auth } from '../../services/firebase';
 import { syncService } from '../../services/firebaseSyncService';
 import {
@@ -17,7 +18,9 @@ import {
   Trash2,
   Edit2,
   Grid,
+  LayoutGrid,
   List,
+  Table2,
   HardDrive,
   Folder,
   Monitor,
@@ -33,7 +36,7 @@ interface ExplorerProps {
 }
 
 export const ExplorerApp: React.FC<ExplorerProps> = ({ meta }) => {
-  const { openApp, refreshFiles, addNotification } = useOS();
+  const { openApp, requestOpenHtmlApp, refreshFiles, addNotification } = useOS();
 
   // Navigation state
   const [currentFolderId, setCurrentFolderId] = useState<string | null>(meta?.initialFolderId || 'folder_desktop');
@@ -43,7 +46,7 @@ export const ExplorerApp: React.FC<ExplorerProps> = ({ meta }) => {
   const [items, setItems] = useState<FileItem[]>([]);
   const [selectedItemId, setSelectedItemId] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
-  const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
+  const [viewMode, setViewMode] = useState<'large' | 'medium' | 'list' | 'details'>('medium');
 
   // Inline rename
   const [renamingId, setRenamingId] = useState<string | null>(null);
@@ -150,57 +153,123 @@ export const ExplorerApp: React.FC<ExplorerProps> = ({ meta }) => {
   };
 
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
+    const selectedFiles = e.target.files;
+    if (!selectedFiles || selectedFiles.length === 0) return;
 
-    const ext = file.name.split('.').pop() || 'txt';
-    const isBinary = file.type.startsWith('image/') || file.type.startsWith('audio/') || file.type.startsWith('video/') || file.size > 20000;
+    const binaryExts = new Set(['pdf', 'png', 'jpg', 'jpeg', 'webp', 'gif', 'bmp', 'svg', 'ico', 'avif', 'tif', 'tiff', 'mp3', 'wav', 'ogg', 'm4a', 'aac', 'flac', 'mp4', 'webm', 'mov', 'zip', 'rar', '7z', 'doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx']);
 
-    try {
-      if (auth.currentUser && isBinary) {
-        addNotification('Subiendo a la nube...', `Subiendo "${file.name}" a Firebase Storage...`, 'Explorador');
-        const storageUrl = await syncService.uploadBinary(
-          auth.currentUser.uid,
-          `explorer/${Date.now()}_${file.name}`,
-          file
-        );
-        FileSystemService.createFile(currentFolderId, file.name, storageUrl, ext);
-        loadFolder(currentFolderId);
-        refreshFiles();
-        addNotification('Archivo en la nube', `"${file.name}" almacenado en Firebase Storage.`, 'Explorador');
-        return;
+    for (const file of Array.from(selectedFiles)) {
+      const ext = (file.name.split('.').pop() || 'txt').toLowerCase();
+      const isBinary =
+        file.type.startsWith('image/') ||
+        file.type === 'application/pdf' ||
+        file.type.startsWith('audio/') ||
+        file.type.startsWith('video/') ||
+        binaryExts.has(ext) ||
+        file.size > 20000;
+
+      try {
+        if (auth.currentUser && isBinary) {
+          addNotification('Subiendo a la nube...', `Subiendo "${file.name}" a Firebase Storage...`, 'Explorador');
+          const storageUrl = await syncService.uploadBinary(
+            auth.currentUser.uid,
+            `explorer/${Date.now()}_${file.name}`,
+            file
+          );
+          FileSystemService.createFile(currentFolderId, file.name, storageUrl, ext);
+          loadFolder(currentFolderId);
+          refreshFiles();
+          addNotification('Archivo en la nube', `"${file.name}" almacenado en Firebase Storage.`, 'Explorador');
+          continue;
+        }
+      } catch (err) {
+        console.warn('Firebase Storage upload failed, falling back to local reader:', err);
       }
-    } catch (err) {
-      console.warn('Firebase Storage upload failed, falling back to local reader:', err);
+
+      await new Promise<void>((resolve) => {
+        const reader = new FileReader();
+        reader.onload = (event) => {
+          const content = event.target?.result as string;
+          const created = FileSystemService.createFile(currentFolderId, file.name, content, ext);
+          FileSystemService.updateFile(created.id, { size: file.size });
+          loadFolder(currentFolderId);
+          refreshFiles();
+          addNotification('Archivo cargado', `"${file.name}" se guardó en el explorador.`, 'Explorador');
+          resolve();
+        };
+        reader.onerror = () => resolve();
+
+        if (
+          file.type.startsWith('image/') ||
+          file.type === 'application/pdf' ||
+          file.type.startsWith('audio/') ||
+          file.type.startsWith('video/') ||
+          binaryExts.has(ext)
+        ) {
+          reader.readAsDataURL(file);
+        } else {
+          reader.readAsText(file);
+        }
+      });
     }
 
-    const reader = new FileReader();
-    reader.onload = (event) => {
-      const content = event.target?.result as string;
-      FileSystemService.createFile(currentFolderId, file.name, content, ext);
-      loadFolder(currentFolderId);
-      refreshFiles();
-      addNotification('Archivo cargado', `"${file.name}" se guardó en el explorador.`, 'Explorador');
-    };
-
-    if (file.type.startsWith('image/')) {
-      reader.readAsDataURL(file);
-    } else {
-      reader.readAsText(file);
-    }
+    e.target.value = '';
   };
 
   const handleItemDoubleClick = (item: FileItem) => {
-    if (item.type === 'folder') {
-      navigateTo(item.id);
-    } else {
-      if (item.extension === 'txt' || !item.extension) {
-        openApp('notepad', { initialFileId: item.id, initialTitle: item.name, initialContent: item.content });
-      } else if (['jpg', 'jpeg', 'png', 'gif', 'webp', 'mp3', 'wav', 'mp4'].includes(item.extension?.toLowerCase() || '')) {
+    const cls = classifyFile(item);
+    switch (cls.openTarget) {
+      case 'folder':
+        navigateTo(item.id);
+        break;
+      case 'app':
+        if (item.appId) openApp(item.appId);
+        break;
+      case 'htmlapp':
+        if (item.htmlAppId && item.htmlUrl) {
+          requestOpenHtmlApp({
+            htmlAppId: item.htmlAppId,
+            name: item.name,
+            url: item.htmlUrl,
+            icon: item.icon || 'globe',
+          });
+        }
+        break;
+      case 'mediaviewer':
+        openApp('mediaviewer', {
+          fileId: item.id,
+          fileUrl: item.content,
+          fileName: item.name,
+          extension: cls.extension.toLowerCase(),
+          folderId: item.parentId,
+        });
+        break;
+      case 'mediaplayer':
         openApp('mediaplayer', { fileUrl: item.content, fileName: item.name });
-      } else {
-        openApp('notepad', { initialFileId: item.id, initialTitle: item.name, initialContent: item.content });
-      }
+        break;
+      case 'writer':
+        openApp('writer', { fileId: item.id, content: item.content, title: item.name });
+        break;
+      case 'calc':
+        openApp('calc', { fileId: item.id, content: item.content, title: item.name });
+        break;
+      case 'impress':
+        openApp('impress', { fileId: item.id, content: item.content, title: item.name });
+        break;
+      case 'notepad':
+        openApp('notepad', {
+          initialFileId: item.id,
+          initialTitle: item.name,
+          initialContent: item.content,
+        });
+        break;
+      default:
+        addNotification(
+          'Formato sin visor integrado',
+          `El archivo "${item.name}" (${cls.typeLabel}) no tiene un visor asignado.`,
+          'Explorador'
+        );
+        break;
     }
   };
 
@@ -221,6 +290,7 @@ export const ExplorerApp: React.FC<ExplorerProps> = ({ meta }) => {
       <input
         ref={fileUploadInputRef}
         type="file"
+        multiple
         className="hidden"
         onChange={handleFileUpload}
       />
@@ -281,13 +351,54 @@ export const ExplorerApp: React.FC<ExplorerProps> = ({ meta }) => {
           </>
         )}
 
-        <div className="ml-auto flex items-center gap-1">
+        <div className="ml-auto flex items-center gap-0.5 bg-slate-100 dark:bg-slate-900/70 p-0.5 rounded-lg border border-slate-200 dark:border-slate-700/70 shrink-0">
           <button
-            onClick={() => setViewMode(viewMode === 'grid' ? 'list' : 'grid')}
-            className="p-1.5 rounded-md hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors"
-            title={viewMode === 'grid' ? 'Cambiar a vista de lista' : 'Cambiar a vista de cuadrícula'}
+            onClick={() => setViewMode('large')}
+            className={`flex items-center gap-1 px-2 py-1 rounded-md text-[11px] transition-colors ${
+              viewMode === 'large'
+                ? 'bg-white dark:bg-slate-700 text-blue-600 dark:text-blue-400 font-semibold shadow-xs'
+                : 'text-slate-600 dark:text-slate-300 hover:bg-white/60 dark:hover:bg-slate-800'
+            }`}
+            title="Iconos grandes"
           >
-            {viewMode === 'grid' ? <List size={16} /> : <Grid size={16} />}
+            <LayoutGrid size={14} />
+            <span className="hidden md:inline">Grandes</span>
+          </button>
+          <button
+            onClick={() => setViewMode('medium')}
+            className={`flex items-center gap-1 px-2 py-1 rounded-md text-[11px] transition-colors ${
+              viewMode === 'medium'
+                ? 'bg-white dark:bg-slate-700 text-blue-600 dark:text-blue-400 font-semibold shadow-xs'
+                : 'text-slate-600 dark:text-slate-300 hover:bg-white/60 dark:hover:bg-slate-800'
+            }`}
+            title="Iconos medianos"
+          >
+            <Grid size={14} />
+            <span className="hidden md:inline">Medianos</span>
+          </button>
+          <button
+            onClick={() => setViewMode('list')}
+            className={`flex items-center gap-1 px-2 py-1 rounded-md text-[11px] transition-colors ${
+              viewMode === 'list'
+                ? 'bg-white dark:bg-slate-700 text-blue-600 dark:text-blue-400 font-semibold shadow-xs'
+                : 'text-slate-600 dark:text-slate-300 hover:bg-white/60 dark:hover:bg-slate-800'
+            }`}
+            title="Lista"
+          >
+            <List size={14} />
+            <span className="hidden md:inline">Lista</span>
+          </button>
+          <button
+            onClick={() => setViewMode('details')}
+            className={`flex items-center gap-1 px-2 py-1 rounded-md text-[11px] transition-colors ${
+              viewMode === 'details'
+                ? 'bg-white dark:bg-slate-700 text-blue-600 dark:text-blue-400 font-semibold shadow-xs'
+                : 'text-slate-600 dark:text-slate-300 hover:bg-white/60 dark:hover:bg-slate-800'
+            }`}
+            title="Detalles"
+          >
+            <Table2 size={14} />
+            <span className="hidden md:inline">Detalles</span>
           </button>
         </div>
       </div>
@@ -450,11 +561,18 @@ export const ExplorerApp: React.FC<ExplorerProps> = ({ meta }) => {
               <Folder size={44} className="stroke-[1.2] opacity-40" />
               <p className="text-sm">Esta carpeta está vacía</p>
             </div>
-          ) : viewMode === 'grid' ? (
-            <div className="grid grid-cols-[repeat(auto-fill,minmax(96px,1fr))] gap-2">
+          ) : viewMode === 'large' || viewMode === 'medium' ? (
+            <div
+              className={
+                viewMode === 'large'
+                  ? 'grid grid-cols-[repeat(auto-fill,minmax(118px,1fr))] gap-3'
+                  : 'grid grid-cols-[repeat(auto-fill,minmax(96px,1fr))] gap-2'
+              }
+            >
               {filteredItems.map((item) => {
                 const isSelected = selectedItemId === item.id;
                 const isItemRenaming = renamingId === item.id;
+                const iconSize = viewMode === 'large' ? 68 : 44;
 
                 return (
                   <div
@@ -473,10 +591,12 @@ export const ExplorerApp: React.FC<ExplorerProps> = ({ meta }) => {
                         : 'hover:bg-slate-100 dark:hover:bg-slate-800 border border-transparent'
                     }`}
                   >
-                    <div className="p-1 mb-1">
-                      <AppIcon
-                        name={item.type === 'folder' ? 'folder' : 'file-text'}
-                        size={38}
+                    <div className="p-1 mb-1 flex items-center justify-center">
+                      <FileThumbnailOrIcon
+                        file={item}
+                        size={iconSize}
+                        variant="grid"
+                        showExtBadge
                       />
                     </div>
 
@@ -496,11 +616,77 @@ export const ExplorerApp: React.FC<ExplorerProps> = ({ meta }) => {
                           onClick={(e) => e.stopPropagation()}
                         />
                       ) : (
-                        <span className="block truncate text-[11.5px] leading-tight" title={item.name}>
+                        <span
+                          className={`block leading-tight ${
+                            viewMode === 'large' ? 'line-clamp-2 text-[12px] break-words' : 'truncate text-[11.5px]'
+                          }`}
+                          title={item.name}
+                        >
                           {item.name}
                         </span>
                       )}
                     </div>
+                  </div>
+                );
+              })}
+            </div>
+          ) : viewMode === 'list' ? (
+            <div className="grid grid-cols-[repeat(auto-fill,minmax(230px,1fr))] gap-1.5">
+              {filteredItems.map((item) => {
+                const isSelected = selectedItemId === item.id;
+                const isItemRenaming = renamingId === item.id;
+                const cls = classifyFile(item);
+
+                return (
+                  <div
+                    key={item.id}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setSelectedItemId(item.id);
+                    }}
+                    onDoubleClick={(e) => {
+                      e.stopPropagation();
+                      handleItemDoubleClick(item);
+                    }}
+                    className={`flex items-center gap-2.5 px-2.5 py-1.5 rounded-md cursor-pointer transition-colors border ${
+                      isSelected
+                        ? 'bg-blue-500/20 border-blue-400/50 text-blue-700 dark:text-blue-200'
+                        : 'border-transparent hover:bg-slate-100 dark:hover:bg-slate-800/70'
+                    }`}
+                  >
+                    <FileThumbnailOrIcon file={item} size={22} variant="compact" showExtBadge={false} />
+                    <div className="flex-1 min-w-0">
+                      {isItemRenaming ? (
+                        <input
+                          ref={renameInputRef}
+                          type="text"
+                          value={renameValue}
+                          onChange={(e) => setRenameValue(e.target.value)}
+                          onBlur={handleFinishRename}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter') handleFinishRename();
+                            if (e.key === 'Escape') setRenamingId(null);
+                          }}
+                          className="w-full bg-white dark:bg-slate-800 border border-blue-500 rounded px-1 py-0.5 text-xs outline-none"
+                          onClick={(e) => e.stopPropagation()}
+                        />
+                      ) : (
+                        <span className="block truncate text-[12px]" title={item.name}>
+                          {item.name}
+                        </span>
+                      )}
+                    </div>
+                    {cls.badgeText && item.type === 'file' && (
+                      <span
+                        className="px-1.5 py-0.5 rounded text-[9.5px] font-bold uppercase shrink-0"
+                        style={{
+                          backgroundColor: cls.softBg,
+                          color: cls.accentColor,
+                        }}
+                      >
+                        {cls.badgeText}
+                      </span>
+                    )}
                   </div>
                 );
               })}
@@ -519,6 +705,11 @@ export const ExplorerApp: React.FC<ExplorerProps> = ({ meta }) => {
                 <tbody>
                   {filteredItems.map((item) => {
                     const isSelected = selectedItemId === item.id;
+                    const cls = classifyFile(item);
+                    const formattedDate = item.updatedAt
+                      ? `${new Date(item.updatedAt).toLocaleDateString()} ${new Date(item.updatedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`
+                      : '-';
+
                     return (
                       <tr
                         key={item.id}
@@ -536,18 +727,33 @@ export const ExplorerApp: React.FC<ExplorerProps> = ({ meta }) => {
                             : 'hover:bg-slate-50 dark:hover:bg-slate-800/50'
                         }`}
                       >
-                        <td className="py-1.5 pl-2 flex items-center gap-2">
-                          <AppIcon name={item.type === 'folder' ? 'folder' : 'file-text'} size={18} />
-                          <span className="truncate max-w-[240px]">{item.name}</span>
+                        <td className="py-1.5 pl-2 flex items-center gap-2.5">
+                          <FileThumbnailOrIcon file={item} size={22} variant="compact" showExtBadge={false} />
+                          <span className="truncate max-w-[260px]" title={item.name}>
+                            {item.name}
+                          </span>
+                        </td>
+                        <td className="py-1.5 text-slate-500 dark:text-slate-400 whitespace-nowrap">
+                          {formattedDate}
                         </td>
                         <td className="py-1.5 text-slate-500 dark:text-slate-400">
-                          {new Date(item.updatedAt).toLocaleDateString()} {new Date(item.updatedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                          <div className="flex items-center gap-1.5">
+                            {cls.badgeText && item.type === 'file' && (
+                              <span
+                                className="px-1.5 py-0.5 rounded text-[9.5px] font-bold uppercase"
+                                style={{
+                                  backgroundColor: cls.softBg,
+                                  color: cls.accentColor,
+                                }}
+                              >
+                                {cls.badgeText}
+                              </span>
+                            )}
+                            <span className="truncate">{cls.typeLabel}</span>
+                          </div>
                         </td>
-                        <td className="py-1.5 text-slate-500 dark:text-slate-400">
-                          {item.type === 'folder' ? 'Carpeta de archivos' : `${item.extension?.toUpperCase() || 'TXT'} Archivo`}
-                        </td>
-                        <td className="py-1.5 pr-2 text-right text-slate-500 dark:text-slate-400 font-mono">
-                          {item.size ? `${item.size} B` : item.type === 'folder' ? '-' : '0 B'}
+                        <td className="py-1.5 pr-2 text-right text-slate-500 dark:text-slate-400 font-mono whitespace-nowrap">
+                          {formatFileSize(item.size, item.type === 'folder')}
                         </td>
                       </tr>
                     );
@@ -565,7 +771,7 @@ export const ExplorerApp: React.FC<ExplorerProps> = ({ meta }) => {
           {filteredItems.length} elementos
           {selectedItem && (
             <span className="ml-3 font-medium text-slate-700 dark:text-slate-300">
-              1 elemento seleccionado ({selectedItem.size ? `${selectedItem.size} bytes` : 'Carpeta'})
+              1 elemento seleccionado ({selectedItem.type === 'folder' ? 'Carpeta' : formatFileSize(selectedItem.size, false)})
             </span>
           )}
         </div>

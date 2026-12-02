@@ -39,6 +39,20 @@ export interface AppDefinition {
 
 export type FileType = 'folder' | 'file';
 
+export interface HtmlAppLaunchInfo {
+  htmlAppId: string;
+  name: string;
+  url: string;
+  icon: string;
+}
+
+export interface BrowserTabRequest {
+  reqId: number;
+  url: string;
+  title: string;
+  htmlAppId?: string;
+}
+
 export interface FileItem {
   id: string;
   name: string;
@@ -53,9 +67,14 @@ export interface FileItem {
   isDeleted?: boolean;
   isSystem?: boolean;
   icon?: string;
+  appId?: string;
+  htmlAppId?: string;
+  htmlUrl?: string;
 }
 
 export type WallpaperType = 'image' | 'solid' | 'gradient';
+
+export type ThemeCategory = 'tecnologia' | 'santa_fe' | 'windows' | 'custom';
 
 export interface OSSettings {
   wallpaper: {
@@ -64,6 +83,8 @@ export interface OSSettings {
     fit: 'cover' | 'contain' | 'tile';
   };
   theme: 'light' | 'dark';
+  themeCategory?: ThemeCategory;
+  activePresetId?: string;
   accentColor: string;
   windowTransparency: boolean;
   acrylicIntensity: number; // 0-100

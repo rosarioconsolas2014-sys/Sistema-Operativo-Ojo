@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { useOS } from '../../context/OSContext';
+import { useOS, resolveWallpaperUrl } from '../../context/OSContext';
 import { ArrowRight, User } from 'lucide-react';
 
 export const LockScreen: React.FC = () => {
@@ -26,6 +26,8 @@ export const LockScreen: React.FC = () => {
     month: 'long',
   });
 
+  const resolvedBg = resolveWallpaperUrl(settings.wallpaper.value);
+
   return (
     <div
       onClick={() => setShowLogin(true)}
@@ -38,7 +40,7 @@ export const LockScreen: React.FC = () => {
       tabIndex={0}
       className="fixed inset-0 z-[9999999] flex flex-col items-center justify-between p-12 text-white bg-cover bg-center select-none backdrop-blur-md transition-all duration-300 outline-none"
       style={{
-        backgroundImage: `url(${settings.wallpaper.value})`,
+        backgroundImage: `url(${resolvedBg})`,
       }}
     >
       {/* Dark overlay */}

@@ -4,11 +4,15 @@ import { X, Bell } from 'lucide-react';
 import { SystemNotification } from '../../types/os';
 
 export const NotificationToast: React.FC = () => {
-  const { notifications, removeNotification } = useOS();
+  const { notifications, settings } = useOS();
   const [activeToast, setActiveToast] = useState<SystemNotification | null>(null);
 
-  // When a new notification arrives, show toast for 4.5 seconds
+  // When a new notification arrives, show toast for 4.5 seconds unless Do Not Disturb is active
   useEffect(() => {
+    if (settings.doNotDisturb) {
+      setActiveToast(null);
+      return;
+    }
     if (notifications.length > 0) {
       const latest = notifications[0];
       setActiveToast(latest);
@@ -17,9 +21,9 @@ export const NotificationToast: React.FC = () => {
       }, 4500);
       return () => clearTimeout(timer);
     }
-  }, [notifications]);
+  }, [notifications, settings.doNotDisturb]);
 
-  if (!activeToast) return null;
+  if (settings.doNotDisturb || !activeToast) return null;
 
   return (
     <div

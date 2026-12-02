@@ -1,0 +1,603 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Webcam Test - Windows 11</title>
+
+<style>
+:root {
+  --bg: #f3f5f9;
+  --panel: rgba(255,255,255,.88);
+  --text: #20232a;
+  --muted: #727985;
+  --accent: #2878e8;
+  --border: #e5e8ee;
+}
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: "Segoe UI", Arial, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+}
+body.dark {
+  --bg: #17191e;
+  --panel: #24272e;
+  --text: #f2f3f5;
+  --muted: #a4aab5;
+  --border: #383d47;
+}
+button, select {
+  font: inherit;
+}
+.app {
+  max-width: 1450px;
+  margin: auto;
+  padding: 24px;
+}
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 25px;
+  gap: 15px;
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+}
+.logo {
+  background: var(--accent);
+  color: white;
+  width: 46px;
+  height: 46px;
+  display: grid;
+  place-items: center;
+  border-radius: 14px;
+  font-size: 23px;
+}
+h1 { font-size: 22px; margin: 0; }
+.subtitle { color: var(--muted); font-size: 12px; margin-top: 4px; }
+.top-actions { display:flex; gap:8px; }
+.card {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  padding: 20px;
+  box-shadow: 0 5px 20px rgba(0,0,0,.035);
+}
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 310px;
+  gap: 20px;
+}
+.section-title {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  margin-bottom: 16px;
+}
+.section-title h2 { font-size: 15px; margin: 0; }
+.status {
+  display:flex;
+  align-items:center;
+  gap:7px;
+  color:var(--muted);
+  font-size:12px;
+}
+.dot {
+  width:8px;
+  height:8px;
+  background:#999;
+  border-radius:50%;
+}
+.dot.on { background:#16b66b; box-shadow:0 0 8px #16b66b; }
+
+.preview {
+  background:#101216;
+  width:100%;
+  aspect-ratio:16/9;
+  border-radius:13px;
+  overflow:hidden;
+  position:relative;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+}
+video {
+  width:100%;
+  height:100%;
+  object-fit:contain;
+}
+video.mirror { transform:scaleX(-1); }
+.placeholder {
+  color:#aeb5c0;
+  text-align:center;
+  padding:20px;
+}
+.placeholder .camera-icon { font-size:48px; margin-bottom:12px; }
+.placeholder p { font-size:13px; }
+
+.overlay {
+  position:absolute;
+  bottom:12px;
+  left:12px;
+  right:12px;
+  display:flex;
+  justify-content:space-between;
+  pointer-events:none;
+}
+.overlay span {
+  background:rgba(0,0,0,.65);
+  color:white;
+  padding:6px 10px;
+  border-radius:7px;
+  font-size:11px;
+}
+.controls {
+  display:flex;
+  flex-wrap:wrap;
+  gap:9px;
+  margin-top:17px;
+}
+.btn {
+  border:1px solid var(--border);
+  background:var(--panel);
+  color:var(--text);
+  padding:10px 15px;
+  border-radius:9px;
+  cursor:pointer;
+  font-size:12px;
+  transition:.2s;
+}
+.btn:hover { border-color:var(--accent); }
+.btn.primary {
+  background:var(--accent);
+  color:white;
+  border-color:var(--accent);
+}
+.btn.danger { color:#e34b4b; }
+.btn:disabled { opacity:.45; cursor:not-allowed; }
+
+.field { margin-bottom:18px; }
+.field label {
+  display:block;
+  color:var(--muted);
+  font-size:12px;
+  margin-bottom:8px;
+}
+select {
+  width:100%;
+  padding:11px;
+  border-radius:9px;
+  border:1px solid var(--border);
+  background:var(--bg);
+  color:var(--text);
+  outline:none;
+}
+.info-grid {
+  display:grid;
+  grid-template-columns:repeat(3,1fr);
+  gap:12px;
+  margin-top:18px;
+}
+.info {
+  background:var(--bg);
+  border-radius:11px;
+  padding:13px;
+}
+.info small { color:var(--muted); font-size:11px; }
+.info strong { display:block; margin-top:7px; font-size:16px; }
+.side-title {
+  font-size:14px;
+  margin:0 0 20px;
+}
+.detail {
+  padding:12px 0;
+  border-bottom:1px solid var(--border);
+  display:flex;
+  justify-content:space-between;
+  gap:10px;
+  font-size:12px;
+}
+.detail span:first-child { color:var(--muted); }
+.detail strong { text-align:right; }
+.switch-row {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  margin-top:18px;
+  font-size:12px;
+}
+input[type=checkbox] {
+  width:17px;
+  height:17px;
+  accent-color:var(--accent);
+}
+#message {
+  font-size:12px;
+  color:var(--muted);
+  margin-top:14px;
+  line-height:1.5;
+}
+.gallery { margin-top:20px; }
+#photo {
+  width:100%;
+  display:none;
+  border-radius:12px;
+  margin-top:12px;
+}
+.footer {
+  color:var(--muted);
+  text-align:center;
+  font-size:11px;
+  margin-top:25px;
+}
+@media(max-width:850px) {
+  .layout { grid-template-columns:1fr; }
+}
+@media(max-width:500px) {
+  .app { padding:13px; }
+  .info-grid { grid-template-columns:1fr 1fr; }
+  .topbar { align-items:flex-start; }
+}
+</style>
+</head>
+
+<body>
+<div class="app">
+
+<header class="topbar">
+  <div class="brand">
+    <div class="logo">◉</div>
+    <div>
+      <h1>Webcam Test</h1>
+      <div class="subtitle">Centro de diagnóstico de cámara</div>
+    </div>
+  </div>
+  <div class="top-actions">
+    <button class="btn" onclick="toggleTheme()">◐ Tema</button>
+  </div>
+</header>
+
+<div class="layout">
+
+<main>
+<section class="card">
+  <div class="section-title">
+    <h2>Vista previa en vivo</h2>
+    <div class="status">
+      <span class="dot" id="dot"></span>
+      <span id="status">Cámara desconectada</span>
+    </div>
+  </div>
+
+  <div class="preview">
+    <video id="video" autoplay playsinline muted></video>
+    <div class="placeholder" id="placeholder">
+      <div class="camera-icon">📷</div>
+      <strong>Vista previa de cámara</strong>
+      <p>Conecta tu webcam para comenzar el diagnóstico.</p>
+    </div>
+    <div class="overlay">
+      <span id="resolution">SIN SEÑAL</span>
+      <span id="fps">0 FPS</span>
+    </div>
+  </div>
+
+  <div class="controls">
+    <button class="btn primary" id="start" onclick="startCamera()">▶ Iniciar cámara</button>
+    <button class="btn danger" id="stop" onclick="stopCamera()" disabled>■ Detener</button>
+    <button class="btn" onclick="takePhoto()" id="capture" disabled>📸 Capturar</button>
+    <button class="btn" onclick="downloadPhoto()" id="download" disabled>↓ Descargar</button>
+  </div>
+
+  <div class="info-grid">
+    <div class="info">
+      <small>Resolución</small>
+      <strong id="resInfo">--</strong>
+    </div>
+    <div class="info">
+      <small>Fotogramas</small>
+      <strong id="fpsInfo">--</strong>
+    </div>
+    <div class="info">
+      <small>Relación</small>
+      <strong id="ratioInfo">--</strong>
+    </div>
+  </div>
+
+  <div class="gallery">
+    <img id="photo" alt="Fotografía capturada">
+  </div>
+</section>
+</main>
+
+<aside>
+<section class="card">
+  <h2 class="side-title">⚙ Configuración</h2>
+
+  <div class="field">
+    <label>Dispositivo de cámara</label>
+    <select id="devices">
+      <option value="">Buscar cámaras...</option>
+    </select>
+  </div>
+
+  <div class="field">
+    <label>Resolución preferida</label>
+    <select id="quality">
+      <option value="default">Automática</option>
+      <option value="640">640 × 480</option>
+      <option value="1280">1280 × 720 HD</option>
+      <option value="1920">1920 × 1080 Full HD</option>
+    </select>
+  </div>
+
+  <div class="switch-row">
+    <span>Modo espejo</span>
+    <input type="checkbox" id="mirror" checked>
+  </div>
+
+  <div class="switch-row">
+    <span>Vista previa</span>
+    <strong id="previewState">Inactiva</strong>
+  </div>
+
+  <div id="message">
+    Selecciona una cámara y pulsa Iniciar cámara.
+  </div>
+</section>
+
+<section class="card" style="margin-top:18px">
+  <h2 class="side-title">ⓘ Información técnica</h2>
+  <div class="detail">
+    <span>Dispositivo</span>
+    <strong id="deviceName">No detectado</strong>
+  </div>
+  <div class="detail">
+    <span>Ancho</span>
+    <strong id="width">--</strong>
+  </div>
+  <div class="detail">
+    <span>Alto</span>
+    <strong id="height">--</strong>
+  </div>
+  <div class="detail">
+    <span>FPS configurados</span>
+    <strong id="frameRate">--</strong>
+  </div>
+  <div class="detail">
+    <span>Permiso</span>
+    <strong id="permission">Sin consultar</strong>
+  </div>
+  <button class="btn" style="width:100%;margin-top:17px"
+    onclick="refreshDevices()">↻ Detectar dispositivos</button>
+</section>
+</aside>
+</div>
+
+<div class="footer">
+  WEBCAM TEST · Windows Fluent Design · Diagnóstico local
+</div>
+</div>
+
+<script>
+const video = document.getElementById("video");
+const devices = document.getElementById("devices");
+let stream = null;
+let photoData = null;
+let fpsTimer = null;
+let frames = 0;
+let lastFrames = 0;
+
+async function refreshDevices() {
+  if (!navigator.mediaDevices?.enumerateDevices) {
+    message("Este navegador no admite la detección de cámaras.");
+    return;
+  }
+
+  try {
+    const list = await navigator.mediaDevices.enumerateDevices();
+    const cameras = list.filter(d => d.kind === "videoinput");
+    const selected = devices.value;
+
+    devices.innerHTML = "";
+
+    cameras.forEach((cam, i) => {
+      const option = document.createElement("option");
+      option.value = cam.deviceId;
+      option.textContent = cam.label || "Cámara " + (i + 1);
+      devices.appendChild(option);
+    });
+
+    if (selected && cameras.some(c => c.deviceId === selected))
+      devices.value = selected;
+
+    if (!cameras.length)
+      devices.innerHTML = '<option value="">No se encontraron cámaras</option>';
+
+    if (!devices.value && cameras.length)
+      devices.selectedIndex = 0;
+
+    message(cameras.length + " cámara(s) detectada(s).");
+  } catch (e) {
+    message("No se pudieron consultar los dispositivos.");
+  }
+}
+
+async function startCamera() {
+  try {
+    stopCamera();
+
+    const quality = document.getElementById("quality").value;
+    const width = quality === "default" ? undefined : Number(quality);
+    const selected = devices.value;
+
+    const constraints = {
+      audio: false,
+      video: {
+        ...(selected ? {deviceId: {exact:selected}} : {}),
+        ...(width ? {
+          width: {ideal:width},
+          height: {ideal:width === 640 ? 480 : width === 1280 ? 720 : 1080}
+        } : {})
+      }
+    };
+
+    stream = await navigator.mediaDevices.getUserMedia(constraints);
+    video.srcObject = stream;
+
+    await video.play();
+
+    const track = stream.getVideoTracks()[0];
+    const settings = track.getSettings();
+
+    document.getElementById("placeholder").style.display = "none";
+    video.style.display = "block";
+    document.getElementById("dot").classList.add("on");
+    document.getElementById("status").textContent = "Cámara activa";
+    document.getElementById("previewState").textContent = "Activa";
+    document.getElementById("start").disabled = true;
+    document.getElementById("stop").disabled = false;
+    document.getElementById("capture").disabled = false;
+    document.getElementById("permission").textContent = "Concedido";
+
+    updateMirror();
+    updateInfo(settings, track.label);
+
+    frames = 0;
+    lastFrames = 0;
+    if ("requestVideoFrameCallback" in video) {
+      const countFrames = () => {
+        if (!stream) return;
+        frames++;
+        video.requestVideoFrameCallback(countFrames);
+      };
+      video.requestVideoFrameCallback(countFrames);
+    }
+
+    fpsTimer = setInterval(() => {
+      const fps = frames - lastFrames;
+      lastFrames = frames;
+      document.getElementById("fps").textContent = fps + " FPS";
+      document.getElementById("fpsInfo").textContent = fps + " FPS";
+    }, 1000);
+
+    refreshDevices();
+    message("Cámara iniciada correctamente.");
+  } catch (error) {
+    stopCamera();
+    document.getElementById("permission").textContent = "Denegado / Error";
+    message("No se pudo iniciar la cámara: " + error.message +
+      ". Comprueba los permisos del navegador y que la cámara no esté ocupada.");
+  }
+}
+
+function updateInfo(s, name) {
+  const w = s.width || 0;
+  const h = s.height || 0;
+  const fps = s.frameRate || 0;
+
+  document.getElementById("resolution").textContent = w + " × " + h;
+  document.getElementById("resInfo").textContent = w + " × " + h;
+  document.getElementById("ratioInfo").textContent =
+    h ? (w / h).toFixed(2) : "--";
+  document.getElementById("width").textContent = w + " px";
+  document.getElementById("height").textContent = h + " px";
+  document.getElementById("frameRate").textContent = fps + " FPS";
+  document.getElementById("deviceName").textContent = name || "Webcam";
+}
+
+function stopCamera() {
+  if (stream) {
+    stream.getTracks().forEach(track => track.stop());
+    stream = null;
+  }
+
+  clearInterval(fpsTimer);
+  video.srcObject = null;
+  video.style.display = "none";
+  document.getElementById("placeholder").style.display = "block";
+  document.getElementById("dot").classList.remove("on");
+  document.getElementById("status").textContent = "Cámara desconectada";
+  document.getElementById("previewState").textContent = "Inactiva";
+  document.getElementById("start").disabled = false;
+  document.getElementById("stop").disabled = true;
+  document.getElementById("capture").disabled = true;
+  document.getElementById("resolution").textContent = "SIN SEÑAL";
+  document.getElementById("fps").textContent = "0 FPS";
+  document.getElementById("fpsInfo").textContent = "--";
+  document.getElementById("resInfo").textContent = "--";
+  document.getElementById("ratioInfo").textContent = "--";
+  document.getElementById("width").textContent = "--";
+  document.getElementById("height").textContent = "--";
+  document.getElementById("frameRate").textContent = "--";
+}
+
+function takePhoto() {
+  if (!stream || !video.videoWidth) return;
+
+  const canvas = document.createElement("canvas");
+  canvas.width = video.videoWidth;
+  canvas.height = video.videoHeight;
+  const ctx = canvas.getContext("2d");
+
+  if (document.getElementById("mirror").checked) {
+    ctx.translate(canvas.width, 0);
+    ctx.scale(-1, 1);
+  }
+
+  ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+  photoData = canvas.toDataURL("image/png");
+
+  document.getElementById("photo").src = photoData;
+  document.getElementById("photo").style.display = "block";
+  document.getElementById("download").disabled = false;
+  message("Fotografía capturada correctamente.");
+}
+
+function downloadPhoto() {
+  if (!photoData) return;
+  const a = document.createElement("a");
+  a.href = photoData;
+  a.download = "webcam-test.png";
+  a.click();
+}
+
+function updateMirror() {
+  video.classList.toggle("mirror",
+    document.getElementById("mirror").checked);
+}
+
+function message(text) {
+  document.getElementById("message").textContent = text;
+}
+
+function toggleTheme() {
+  document.body.classList.toggle("dark");
+}
+
+devices.addEventListener("change", () => {
+  if (stream) startCamera();
+});
+
+document.getElementById("quality").addEventListener("change", () => {
+  if (stream) startCamera();
+});
+
+document.getElementById("mirror").addEventListener("change", updateMirror);
+
+if (navigator.mediaDevices?.addEventListener) {
+  navigator.mediaDevices.addEventListener("devicechange", refreshDevices);
+}
+
+refreshDevices();
+</script>
+</body>
+</html>

@@ -198,6 +198,9 @@ export const Window: React.FC<WindowProps> = ({ window: win, children }) => {
       {/* Window Content Container */}
       <div className="relative flex-1 overflow-hidden bg-white/95 dark:bg-slate-900/95 flex flex-col">
         {children}
+        {(isDragging || resizeDirection) && (
+          <div className="absolute inset-0 z-50 bg-transparent" />
+        )}
       </div>
 
       {/* 8-Direction Resize Handles (when not maximized) */}

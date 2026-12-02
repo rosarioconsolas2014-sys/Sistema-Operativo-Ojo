@@ -1,0 +1,155 @@
+.vstudio-root {
+  --font-sans: 'Segoe UI Variable', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* Windows 11 Fluent Light Palette (from attached index.css) */
+  --mica-bg: #F3F3F3;
+  --mica-alt: #EAEAEA;
+  --acrylic-surface: rgba(255, 255, 255, 0.78);
+  --acrylic-elevated: rgba(255, 255, 255, 0.92);
+  --card-surface: #FFFFFF;
+  --border-hairline: rgba(0, 0, 0, 0.08);
+  --border-strong: rgba(0, 0, 0, 0.14);
+  --accent-primary: #0067C0;
+  --accent-hover: #005A9E;
+  --text-primary: #1B1B1B;
+  --text-secondary: #5D5D5D;
+
+  font-family: var(--font-sans);
+  background-color: var(--mica-bg);
+  color: var(--text-primary);
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  user-select: text;
+}
+
+.vstudio-root.dark {
+  --mica-bg: #1C1C1C;
+  --mica-alt: #141414;
+  --acrylic-surface: rgba(39, 39, 39, 0.76);
+  --acrylic-elevated: rgba(44, 44, 44, 0.92);
+  --card-surface: #272727;
+  --border-hairline: rgba(255, 255, 255, 0.08);
+  --border-strong: rgba(255, 255, 255, 0.14);
+  --accent-primary: #4CC2FF;
+  --accent-hover: #60CDFF;
+  --text-primary: #F3F3F3;
+  --text-secondary: #ADADAD;
+}
+
+.vstudio-card {
+  background: var(--card-surface);
+  border: 1px solid var(--border-hairline);
+  border-radius: 12px;
+}
+
+.vstudio-header {
+  background: var(--acrylic-elevated);
+  border-bottom: 1px solid var(--border-hairline);
+}
+
+.vstudio-input,
+.vstudio-select,
+.vstudio-textarea {
+  background: var(--mica-bg);
+  color: var(--text-primary);
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  outline: none;
+  transition: border-color 140ms ease;
+}
+
+.vstudio-input:focus,
+.vstudio-select:focus,
+.vstudio-textarea:focus {
+  border-color: var(--accent-primary);
+}
+
+.vstudio-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 7px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--border-strong);
+  background: var(--card-surface);
+  color: var(--text-primary);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 140ms ease, border-color 140ms ease, opacity 140ms ease;
+}
+
+.vstudio-btn:hover:not(:disabled) {
+  border-color: var(--accent-primary);
+}
+
+.vstudio-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.vstudio-btn-primary {
+  background: var(--accent-primary);
+  border-color: var(--accent-primary);
+  color: #ffffff;
+  font-weight: 600;
+}
+
+.vstudio-root.dark .vstudio-btn-primary {
+  color: #0b1622;
+}
+
+.vstudio-btn-primary:hover:not(:disabled) {
+  background: var(--accent-hover);
+  border-color: var(--accent-hover);
+}
+
+/* Fluent range slider (from attached index.css) */
+.vstudio-root input[type='range'].fluent-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 4px;
+  border-radius: 9999px;
+  background: var(--border-strong);
+  outline: none;
+  cursor: pointer;
+}
+
+.vstudio-root input[type='range'].fluent-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 9999px;
+  background: var(--accent-primary);
+  border: 3px solid #ffffff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.28);
+  transition: transform 150ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.vstudio-root.dark input[type='range'].fluent-slider::-webkit-slider-thumb {
+  border-color: #2c2c2c;
+}
+
+.vstudio-root input[type='range'].fluent-slider::-webkit-slider-thumb:hover {
+  transform: scale(1.12);
+}
+
+.vstudio-root ::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.vstudio-root ::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.vstudio-root ::-webkit-scrollbar-thumb {
+  background: rgba(128, 128, 128, 0.32);
+  border-radius: 9999px;
+}

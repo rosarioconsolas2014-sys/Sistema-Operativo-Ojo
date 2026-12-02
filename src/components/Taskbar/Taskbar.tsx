@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useOS } from '../../context/OSContext';
 import { APPS_REGISTRY } from '../../apps/registry';
 import { AppIcon, WindowsLogo } from '../UI/AppIcon';
+import { START_BUTTON_ASSETS } from '../../assets/wallpapers';
 import { StartMenu } from './StartMenu';
 import { QuickSettingsFlyout } from './QuickSettingsFlyout';
 import { CalendarFlyout } from './CalendarFlyout';
@@ -29,6 +30,7 @@ export const Taskbar: React.FC = () => {
     minimizeWindow,
     restoreWindow,
     settings,
+    activeThemeCategory,
     startMenuOpen,
     toggleStartMenu,
     toggleQuickSettings,
@@ -149,14 +151,28 @@ export const Taskbar: React.FC = () => {
           <button
             id="taskbar-start-button"
             onClick={toggleStartMenu}
-            className={`w-10 h-10 rounded-lg flex items-center justify-center transition-all ${
+            className={`group w-10 h-10 rounded-lg flex items-center justify-center transition-all ${
               startMenuOpen
                 ? 'bg-blue-500/20 text-blue-600 dark:text-blue-400 shadow-inner'
                 : 'hover:bg-black/5 dark:hover:bg-white/10 text-blue-500'
             }`}
             title="Inicio"
           >
-            <WindowsLogo size={20} />
+            {activeThemeCategory === 'tecnologia' ? (
+              <img
+                src={START_BUTTON_ASSETS.tecnologia}
+                alt="Inicio Tecnología e Innovación"
+                className="w-5 h-5 object-contain transition-all duration-200 group-hover:scale-110 group-hover:drop-shadow-[0_0_8px_rgba(34,211,238,0.85)] group-active:scale-90"
+              />
+            ) : activeThemeCategory === 'santa_fe' ? (
+              <img
+                src={START_BUTTON_ASSETS.santa_fe}
+                alt="Inicio Gobierno de Santa Fe"
+                className="w-5 h-5 object-contain transition-transform duration-150 group-hover:scale-105 group-active:scale-95"
+              />
+            ) : (
+              <WindowsLogo size={20} />
+            )}
           </button>
 
           {/* Search Button / Bar */}
@@ -179,6 +195,8 @@ export const Taskbar: React.FC = () => {
             const openWins = windows.filter(w => w.appId === appId);
             const isOpen = openWins.length > 0;
             const hasActiveWin = openWins.some(w => w.id === activeWindowId && w.state !== 'minimized');
+            const displayIcon = appId === 'htmlapp' && openWins.length === 1 ? openWins[0].icon : appDef.icon;
+            const displayTitle = appId === 'htmlapp' && openWins.length === 1 ? openWins[0].title : appDef.name;
 
             return (
               <button
@@ -191,10 +209,10 @@ export const Taskbar: React.FC = () => {
                     ? 'bg-black/5 dark:bg-white/10'
                     : 'hover:bg-black/5 dark:hover:bg-white/10'
                 }`}
-                title={appDef.name}
+                title={displayTitle}
               >
                 <div className="transition-transform group-hover:scale-110 group-active:scale-95">
-                  <AppIcon name={appDef.icon} size={24} />
+                  <AppIcon name={displayIcon} size={24} />
                 </div>
 
                 {/* Windows 11 Running Indicator Pill */}

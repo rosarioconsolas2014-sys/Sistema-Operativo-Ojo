@@ -1,0 +1,1661 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gestión de Servicios y Guardias</title>
+
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+
+<style>
+:root {
+    --primary: #172b4d;
+    --secondary: #243f65;
+    --accent: #dc3545;
+    --bg: #f3f5f8;
+}
+body {
+    background: var(--bg);
+    font-family: Arial, sans-serif;
+    color: #263445;
+}
+.sidebar {
+    background: var(--primary);
+    min-height: 100vh;
+    color: white;
+}
+.brand {
+    padding: 22px 18px;
+    border-bottom: 1px solid #ffffff20;
+}
+.brand i { font-size: 30px; color: #f5c542; }
+.sidebar .nav-link {
+    color: #dce5f1;
+    padding: 12px 17px;
+    border-radius: 7px;
+    margin: 3px 10px;
+    text-align: left;
+    border: 0;
+    background: transparent;
+    width: calc(100% - 20px);
+}
+.sidebar .nav-link:hover,
+.sidebar .nav-link.active {
+    background: var(--secondary);
+    color: white;
+}
+.sidebar .nav-link i {
+    width: 25px;
+    display: inline-block;
+}
+.topbar {
+    background: white;
+    border-bottom: 1px solid #e5e8ed;
+    padding: 15px 22px;
+}
+.content { padding: 25px; }
+.stat-card {
+    border: 0;
+    border-radius: 12px;
+    box-shadow: 0 3px 12px #172b4d0c;
+}
+.stat-icon {
+    width: 48px;
+    height: 48px;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 23px;
+}
+.panel {
+    background: white;
+    border-radius: 12px;
+    padding: 20px;
+    box-shadow: 0 3px 12px #172b4d0c;
+    margin-bottom: 22px;
+}
+.section { display: none; }
+.section.active { display: block; }
+.table th {
+    background: #f4f6f9;
+    color: #46566b;
+    font-size: 13px;
+    white-space: nowrap;
+}
+.table td { vertical-align: middle; }
+.form-label { font-weight: 600; font-size: 13px; }
+.btn-primary {
+    background: var(--primary);
+    border-color: var(--primary);
+}
+.btn-primary:hover {
+    background: var(--secondary);
+    border-color: var(--secondary);
+}
+.badge { font-weight: 500; }
+.empty {
+    text-align: center;
+    padding: 30px;
+    color: #8793a2;
+}
+
+/* ALMANAQUE */
+.calendar-grid {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 6px;
+}
+.calendar-weekday {
+    background: var(--primary);
+    color: white;
+    padding: 12px 4px;
+    text-align: center;
+    border-radius: 6px;
+    font-weight: bold;
+    font-size: 13px;
+}
+.calendar-day {
+    background: #fff;
+    border: 1px solid #e0e5ec;
+    border-radius: 8px;
+    min-height: 125px;
+    padding: 8px;
+    cursor: pointer;
+    transition: .15s;
+    overflow: hidden;
+}
+.calendar-day:hover {
+    border-color: #345b8b;
+    background: #f7faff;
+}
+.calendar-day.selected {
+    border: 2px solid var(--primary);
+    background: #eef4fc;
+}
+.calendar-day.today {
+    box-shadow: inset 0 0 0 2px #dc3545;
+}
+.calendar-day.other-month {
+    background: #f5f6f8;
+    color: #aab1ba;
+}
+.calendar-day-number {
+    font-weight: bold;
+    font-size: 14px;
+    margin-bottom: 7px;
+}
+.calendar-event {
+    font-size: 11px;
+    padding: 3px 5px;
+    border-radius: 4px;
+    margin-bottom: 3px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.event-person {
+    background: #dce9fb;
+    color: #164a84;
+}
+.event-vehicle {
+    background: #d9f2e2;
+    color: #17653a;
+}
+.calendar-more {
+    font-size: 10px;
+    color: #65758a;
+    font-weight: bold;
+}
+.selected-date-heading {
+    background: #edf2f8;
+    padding: 13px;
+    border-radius: 8px;
+}
+.calendar-empty {
+    grid-column: span 7;
+    text-align: center;
+    color: #8994a3;
+    padding: 20px;
+}
+@media(max-width:767px) {
+    .sidebar { min-height: auto; }
+    .sidebar .nav {
+        flex-direction: row !important;
+        overflow-x: auto;
+        flex-wrap: nowrap;
+    }
+    .sidebar .nav-link {
+        white-space: nowrap;
+        font-size: 13px;
+        width: auto;
+    }
+    .brand { padding: 12px; }
+    .content { padding: 14px; }
+    .calendar-grid { gap: 3px; }
+    .calendar-day { min-height: 90px; padding: 4px; }
+    .calendar-weekday { font-size: 10px; padding: 8px 2px; }
+    .calendar-event { font-size: 9px; padding: 2px; }
+}
+@media(max-width:420px) {
+    .calendar-day { min-height: 70px; }
+    .calendar-event { font-size: 8px; }
+}
+@media print {
+    .sidebar, .topbar .no-print, .no-print, button, form { display:none !important; }
+    .content { padding: 0; }
+    .panel, .stat-card { box-shadow:none; border:1px solid #ddd; }
+    .section { display:none !important; }
+    .section.active { display:block !important; }
+    .calendar-day { min-height: 100px; }
+}
+</style>
+</head>
+
+<body>
+
+<div class="container-fluid">
+<div class="row">
+
+<!-- MENÚ LATERAL -->
+<aside class="col-md-2 sidebar p-0">
+    <div class="brand">
+        <div class="d-flex align-items-center gap-2">
+            <i class="bi bi-shield-lock-fill"></i>
+            <div>
+                <div class="fw-bold">GESTIÓN OPERATIVA</div>
+                <small class="text-white-50">Servicios y Guardias</small>
+            </div>
+        </div>
+    </div>
+
+    <div class="nav flex-column mt-3" id="mainMenu">
+        <button class="nav-link active" data-section="dashboard">
+            <i class="bi bi-speedometer2"></i> Panel principal
+        </button>
+        <button class="nav-link" data-section="personal">
+            <i class="bi bi-people"></i> Personal
+        </button>
+        <button class="nav-link" data-section="servicios">
+            <i class="bi bi-calendar-week"></i> Servicios y turnos
+        </button>
+        <button class="nav-link" data-section="moviles">
+            <i class="bi bi-car-front"></i> Móviles
+        </button>
+        <button class="nav-link" data-section="novedades">
+            <i class="bi bi-journal-text"></i> Novedades
+        </button>
+        <button class="nav-link" data-section="relevos">
+            <i class="bi bi-arrow-left-right"></i> Relevo de guardia
+        </button>
+        <button class="nav-link" data-section="cuadricula">
+            <i class="bi bi-grid-3x3"></i> Cuadrícula
+        </button>
+        <button class="nav-link" data-section="almanaque">
+            <i class="bi bi-calendar3"></i> Almanaque
+        </button>
+    </div>
+
+    <div class="p-3 mt-4 small text-white-50">
+        <i class="bi bi-database-check"></i> Almacenamiento local
+        <div class="mt-1">Versión 1.1</div>
+    </div>
+</aside>
+
+<!-- CONTENIDO PRINCIPAL -->
+<main class="col-md-10 p-0">
+
+<header class="topbar d-flex justify-content-between align-items-center">
+    <div>
+        <h5 class="mb-0 fw-bold" id="pageTitle">Panel principal</h5>
+        <small class="text-muted">Administración de servicios operativos</small>
+    </div>
+    <div class="no-print d-flex gap-2 align-items-center">
+        <span class="text-muted small d-none d-sm-inline" id="currentDate"></span>
+        <button class="btn btn-outline-secondary btn-sm" onclick="exportData()">
+            <i class="bi bi-download"></i> Backup
+        </button>
+    </div>
+</header>
+
+<div class="content">
+
+<!-- DASHBOARD -->
+<section id="dashboard" class="section active">
+
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h4 class="fw-bold mb-1">Resumen operativo</h4>
+            <div class="text-muted">Estado general de la dependencia</div>
+        </div>
+        <button class="btn btn-primary no-print" onclick="showSection('servicios')">
+            <i class="bi bi-plus-circle"></i> Nuevo servicio
+        </button>
+    </div>
+
+    <div class="row g-3 mb-4">
+        <div class="col-6 col-lg-3">
+            <div class="card stat-card p-3">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <small class="text-muted">Personal registrado</small>
+                        <h2 class="fw-bold mb-0" id="statPersonal">0</h2>
+                    </div>
+                    <div class="stat-icon bg-primary-subtle text-primary">
+                        <i class="bi bi-people"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-6 col-lg-3">
+            <div class="card stat-card p-3">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <small class="text-muted">Servicios de hoy</small>
+                        <h2 class="fw-bold mb-0" id="statServicios">0</h2>
+                    </div>
+                    <div class="stat-icon bg-success-subtle text-success">
+                        <i class="bi bi-calendar-check"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-6 col-lg-3">
+            <div class="card stat-card p-3">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <small class="text-muted">Móviles disponibles</small>
+                        <h2 class="fw-bold mb-0" id="statMoviles">0</h2>
+                    </div>
+                    <div class="stat-icon bg-info-subtle text-info">
+                        <i class="bi bi-car-front"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-6 col-lg-3">
+            <div class="card stat-card p-3">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <small class="text-muted">Novedades de hoy</small>
+                        <h2 class="fw-bold mb-0" id="statNovedades">0</h2>
+                    </div>
+                    <div class="stat-icon bg-danger-subtle text-danger">
+                        <i class="bi bi-journal-text"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="panel">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h5 class="fw-bold mb-0">Servicios programados para hoy</h5>
+            <button class="btn btn-sm btn-outline-secondary no-print" onclick="showSection('servicios')">Ver todos</button>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th>Horario</th>
+                        <th>Personal</th>
+                        <th>Función</th>
+                        <th>Sector</th>
+                        <th>Móvil</th>
+                    </tr>
+                </thead>
+                <tbody id="dashboardServices"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="panel">
+        <h5 class="fw-bold mb-3">Últimas novedades</h5>
+        <div id="dashboardNews"></div>
+    </div>
+</section>
+
+<!-- PERSONAL -->
+<section id="personal" class="section">
+    <h4 class="fw-bold">Personal</h4>
+    <p class="text-muted">Registro y administración de efectivos</p>
+
+    <div class="panel">
+        <h5 class="fw-bold mb-3"><i class="bi bi-person-plus"></i> Registrar personal</h5>
+        <form id="personForm">
+            <div class="row g-3">
+                <div class="col-md-2">
+                    <label class="form-label">Legajo</label>
+                    <input class="form-control" name="legajo" required>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">Apellido y nombre</label>
+                    <input class="form-control" name="nombre" required>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label">Jerarquía</label>
+                    <input class="form-control" name="jerarquia" placeholder="Ej. Oficial">
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label">Destino / Sección</label>
+                    <input class="form-control" name="destino">
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label">Estado</label>
+                    <select class="form-select" name="estado">
+                        <option>Activo</option>
+                        <option>Licencia</option>
+                        <option>Franco</option>
+                        <option>Inactivo</option>
+                    </select>
+                </div>
+                <div class="col-12 text-end">
+                    <button class="btn btn-primary"><i class="bi bi-save"></i> Guardar personal</button>
+                </div>
+            </div>
+        </form>
+    </div>
+
+    <div class="panel">
+        <div class="d-flex justify-content-between mb-3">
+            <h5 class="fw-bold">Nómina de personal</h5>
+            <input class="form-control form-control-sm w-auto" id="searchPerson" placeholder="Buscar personal...">
+        </div>
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th>Legajo</th><th>Apellido y nombre</th><th>Jerarquía</th>
+                        <th>Destino</th><th>Estado</th><th class="no-print">Acciones</th>
+                    </tr>
+                </thead>
+                <tbody id="personTable"></tbody>
+            </table>
+        </div>
+    </div>
+</section>
+
+<!-- SERVICIOS -->
+<section id="servicios" class="section">
+    <h4 class="fw-bold">Servicios y turnos</h4>
+    <p class="text-muted">Planificación y asignación de personal</p>
+
+    <div class="panel">
+        <h5 class="fw-bold mb-3"><i class="bi bi-calendar-plus"></i> Nueva asignación</h5>
+        <form id="serviceForm">
+            <div class="row g-3">
+                <div class="col-md-3">
+                    <label class="form-label">Fecha</label>
+                    <input type="date" class="form-control" name="fecha" id="serviceDate" required>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">Turno</label>
+                    <select class="form-select" name="turno">
+                        <option value="Mañana">Mañana</option>
+                        <option value="Tarde">Tarde</option>
+                        <option value="Noche">Noche</option>
+                        <option value="24 horas">24 horas</option>
+                        <option value="Personalizado">Personalizado</option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">Desde</label>
+                    <input type="time" class="form-control" name="desde" required>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">Hasta</label>
+                    <input type="time" class="form-control" name="hasta" required>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">Personal asignado</label>
+                    <select class="form-select" name="persona" id="servicePerson" required></select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">Función</label>
+                    <select class="form-select" name="funcion">
+                        <option>Jefe de servicio</option>
+                        <option>Oficial de servicio</option>
+                        <option>Chofer</option>
+                        <option>Numerario</option>
+                        <option>Patrullaje</option>
+                        <option>Consigna</option>
+                        <option>Guardia interna</option>
+                        <option>Otro</option>
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label">Sector</label>
+                    <input class="form-control" name="sector" placeholder="Ej. Zona 1">
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">Móvil</label>
+                    <select class="form-select" name="movil" id="serviceVehicle"></select>
+                </div>
+                <div class="col-12">
+                    <label class="form-label">Observaciones</label>
+                    <input class="form-control" name="observaciones">
+                </div>
+                <div class="col-12 text-end">
+                    <button class="btn btn-primary"><i class="bi bi-check-circle"></i> Registrar servicio</button>
+                </div>
+            </div>
+        </form>
+    </div>
+
+    <div class="panel">
+        <div class="d-flex flex-wrap justify-content-between gap-2 mb-3">
+            <h5 class="fw-bold">Planificación de servicios</h5>
+            <div class="d-flex gap-2">
+                <input type="date" class="form-control form-control-sm" id="filterServiceDate">
+                <button class="btn btn-sm btn-outline-secondary" onclick="renderServices()">Filtrar</button>
+                <button class="btn btn-sm btn-outline-secondary" onclick="document.getElementById('filterServiceDate').value='';renderServices()">Todos</button>
+            </div>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th>Fecha</th><th>Turno</th><th>Horario</th><th>Personal</th>
+                        <th>Función</th><th>Sector</th><th>Móvil</th><th class="no-print">Acciones</th>
+                    </tr>
+                </thead>
+                <tbody id="serviceTable"></tbody>
+            </table>
+        </div>
+    </div>
+</section>
+
+<!-- MOVILES -->
+<section id="moviles" class="section">
+    <h4 class="fw-bold">Móviles y recursos</h4>
+    <p class="text-muted">Registro y disponibilidad de vehículos</p>
+
+    <div class="panel">
+        <h5 class="fw-bold mb-3">Registrar móvil</h5>
+        <form id="vehicleForm">
+            <div class="row g-3">
+                <div class="col-md-3">
+                    <label class="form-label">Identificación / Interno</label>
+                    <input class="form-control" name="interno" required>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">Dominio / Patente</label>
+                    <input class="form-control" name="patente">
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">Tipo</label>
+                    <select class="form-select" name="tipo">
+                        <option>Automóvil</option>
+                        <option>Camioneta</option>
+                        <option>Motocicleta</option>
+                        <option>Utilitario</option>
+                        <option>Otro</option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">Estado</label>
+                    <select class="form-select" name="estado">
+                        <option>Disponible</option>
+                        <option>En servicio</option>
+                        <option>En reparación</option>
+                        <option>Fuera de servicio</option>
+                    </select>
+                </div>
+                <div class="col-12 text-end">
+                    <button class="btn btn-primary"><i class="bi bi-save"></i> Guardar móvil</button>
+                </div>
+            </div>
+        </form>
+    </div>
+
+    <div class="panel">
+        <h5 class="fw-bold mb-3">Flota registrada</h5>
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead>
+                    <tr><th>Interno</th><th>Patente</th><th>Tipo</th><th>Estado</th><th class="no-print">Acciones</th></tr>
+                </thead>
+                <tbody id="vehicleTable"></tbody>
+            </table>
+        </div>
+    </div>
+</section>
+
+<!-- NOVEDADES -->
+<section id="novedades" class="section">
+    <h4 class="fw-bold">Libro de novedades</h4>
+    <p class="text-muted">Registro cronológico de acontecimientos y comunicaciones</p>
+
+    <div class="panel">
+        <h5 class="fw-bold mb-3">Registrar novedad</h5>
+        <form id="newsForm">
+            <div class="row g-3">
+                <div class="col-md-3">
+                    <label class="form-label">Fecha</label>
+                    <input type="date" class="form-control" name="fecha" id="newsDate" required>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">Hora</label>
+                    <input type="time" class="form-control" name="hora" id="newsTime" required>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">Tipo</label>
+                    <select class="form-select" name="tipo">
+                        <option>Informativa</option>
+                        <option>Operativa</option>
+                        <option>Administrativa</option>
+                        <option>Personal</option>
+                        <option>Vehicular</option>
+                        <option>Urgente</option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">Responsable</label>
+                    <input class="form-control" name="responsable" required>
+                </div>
+                <div class="col-12">
+                    <label class="form-label">Descripción de la novedad</label>
+                    <textarea class="form-control" name="descripcion" rows="4" required></textarea>
+                </div>
+                <div class="col-12 text-end">
+                    <button class="btn btn-primary"><i class="bi bi-journal-plus"></i> Registrar novedad</button>
+                </div>
+            </div>
+        </form>
+    </div>
+
+    <div class="panel">
+        <div class="d-flex justify-content-between mb-3">
+            <h5 class="fw-bold">Historial de novedades</h5>
+            <button class="btn btn-outline-secondary btn-sm no-print" onclick="window.print()">
+                <i class="bi bi-printer"></i> Imprimir
+            </button>
+        </div>
+        <div id="newsTable"></div>
+    </div>
+</section>
+
+<!-- RELEVOS -->
+<section id="relevos" class="section">
+    <h4 class="fw-bold">Relevo de guardia</h4>
+    <p class="text-muted">Registro de entrega y recepción del servicio</p>
+
+    <div class="panel">
+        <h5 class="fw-bold mb-3">Nuevo relevo</h5>
+        <form id="handoverForm">
+            <div class="row g-3">
+                <div class="col-md-3">
+                    <label class="form-label">Fecha</label>
+                    <input type="date" class="form-control" name="fecha" id="handoverDate" required>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">Hora</label>
+                    <input type="time" class="form-control" name="hora" id="handoverTime" required>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">Entrega el servicio</label>
+                    <input class="form-control" name="entrega" required>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">Recibe el servicio</label>
+                    <input class="form-control" name="recibe" required>
+                </div>
+                <div class="col-12">
+                    <label class="form-label">Estado del servicio y recursos</label>
+                    <textarea class="form-control" name="estado" rows="3" required></textarea>
+                </div>
+                <div class="col-12">
+                    <label class="form-label">Pendientes para el turno entrante</label>
+                    <textarea class="form-control" name="pendientes" rows="3"></textarea>
+                </div>
+                <div class="col-12">
+                    <label class="form-label">Observaciones</label>
+                    <textarea class="form-control" name="observaciones" rows="2"></textarea>
+                </div>
+                <div class="col-12 text-end">
+                    <button class="btn btn-primary"><i class="bi bi-check2-square"></i> Registrar relevo</button>
+                </div>
+            </div>
+        </form>
+    </div>
+
+    <div class="panel">
+        <div class="d-flex justify-content-between mb-3">
+            <h5 class="fw-bold">Historial de relevos</h5>
+            <button class="btn btn-outline-secondary btn-sm no-print" onclick="window.print()">
+                <i class="bi bi-printer"></i> Imprimir
+            </button>
+        </div>
+        <div id="handoverTable"></div>
+    </div>
+</section>
+
+<!-- CUADRICULA -->
+<section id="cuadricula" class="section">
+    <h4 class="fw-bold">Cuadrícula de servicios</h4>
+    <p class="text-muted">Vista general de las asignaciones por fecha y turno</p>
+
+    <div class="panel">
+        <div class="d-flex flex-wrap gap-2 justify-content-between mb-3">
+            <h5 class="fw-bold">Planilla operativa</h5>
+            <div class="d-flex gap-2 no-print">
+                <input type="date" id="gridDate" class="form-control form-control-sm">
+                <button class="btn btn-sm btn-primary" onclick="renderGrid()">Consultar</button>
+                <button class="btn btn-sm btn-outline-secondary" onclick="window.print()">Imprimir</button>
+            </div>
+        </div>
+        <div id="gridTable" class="table-responsive"></div>
+    </div>
+</section>
+
+<!-- ALMANAQUE -->
+<section id="almanaque" class="section">
+
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+        <div>
+            <h4 class="fw-bold">Almanaque de servicios</h4>
+            <p class="text-muted">Organización mensual de personal y móviles</p>
+        </div>
+        <button class="btn btn-outline-secondary no-print" onclick="window.print()">
+            <i class="bi bi-printer"></i> Imprimir almanaque
+        </button>
+    </div>
+
+    <div class="panel">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <button class="btn btn-outline-primary" onclick="changeMonth(-1)">
+                <i class="bi bi-chevron-left"></i>
+            </button>
+
+            <h4 class="fw-bold mb-0 text-capitalize" id="calendarTitle"></h4>
+
+            <button class="btn btn-outline-primary" onclick="changeMonth(1)">
+                <i class="bi bi-chevron-right"></i>
+            </button>
+        </div>
+
+        <div class="calendar-grid" id="calendarGrid"></div>
+
+        <div class="d-flex flex-wrap gap-3 mt-3 small">
+            <span><span class="badge text-bg-primary">●</span> Personal asignado</span>
+            <span><span class="badge text-bg-success">●</span> Móvil asignado</span>
+        </div>
+    </div>
+
+    <div class="panel" id="calendarAssignment">
+
+        <h5 class="fw-bold mb-3">
+            <i class="bi bi-calendar-plus"></i>
+            Asignar personal y móviles
+        </h5>
+
+        <div class="selected-date-heading mb-3">
+            Día seleccionado:
+            <strong id="selectedCalendarDate"></strong>
+        </div>
+
+        <form id="calendarForm">
+            <div class="row g-3">
+
+                <div class="col-md-5">
+                    <label class="form-label">Agregar personal</label>
+                    <select class="form-select" id="calendarPerson" name="persona" required></select>
+                </div>
+
+                <div class="col-md-3">
+                    <label class="form-label">Función / Servicio</label>
+                    <select class="form-select" name="funcion">
+                        <option>Jefe de servicio</option>
+                        <option>Oficial de servicio</option>
+                        <option>Chofer</option>
+                        <option>Numerario</option>
+                        <option>Patrullaje</option>
+                        <option>Consigna</option>
+                        <option>Guardia interna</option>
+                        <option>Franco</option>
+                        <option>Licencia</option>
+                        <option>Otro</option>
+                    </select>
+                </div>
+
+                <div class="col-md-2">
+                    <label class="form-label">Desde</label>
+                    <input type="time" class="form-control" name="desde">
+                </div>
+
+                <div class="col-md-2">
+                    <label class="form-label">Hasta</label>
+                    <input type="time" class="form-control" name="hasta">
+                </div>
+
+                <div class="col-md-5">
+                    <label class="form-label">Agregar móvil</label>
+                    <select class="form-select" id="calendarVehicle" name="movil"></select>
+                </div>
+
+                <div class="col-md-5">
+                    <label class="form-label">Observaciones</label>
+                    <input class="form-control" name="observaciones" placeholder="Observaciones opcionales">
+                </div>
+
+                <div class="col-md-2 d-flex align-items-end">
+                    <button class="btn btn-primary w-100">
+                        <i class="bi bi-plus-circle"></i> Agregar
+                    </button>
+                </div>
+
+            </div>
+        </form>
+    </div>
+
+    <div class="panel">
+        <h5 class="fw-bold mb-3">
+            <i class="bi bi-list-check"></i> Asignaciones del día
+        </h5>
+        <div id="calendarDayAssignments"></div>
+    </div>
+
+</section>
+
+</div>
+</main>
+</div>
+</div>
+
+<script>
+// =============================================
+// BASE DE DATOS LOCAL
+// =============================================
+const DB_KEY = "gestion_guardias_v1";
+
+let db;
+
+try {
+    db = JSON.parse(localStorage.getItem(DB_KEY)) || {};
+} catch(error) {
+    db = {};
+}
+
+db.personal ||= [];
+db.servicios ||= [];
+db.moviles ||= [];
+db.novedades ||= [];
+db.relevos ||= [];
+db.almanaque ||= [];
+
+let calendarDate = new Date();
+let selectedCalendarDate = today();
+
+function saveDB() {
+    localStorage.setItem(DB_KEY, JSON.stringify(db));
+    refreshAll();
+}
+
+function uid() {
+    return Date.now().toString(36) + Math.random().toString(36).slice(2,7);
+}
+
+function today() {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+}
+
+function escapeHTML(value) {
+    return String(value ?? "").replace(/[&<>"']/g, char => ({
+        "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#039;"
+    }[char]));
+}
+
+function emptyRow(cols, text="No hay registros disponibles") {
+    return `<tr><td colspan="${cols}" class="empty">${text}</td></tr>`;
+}
+
+function statusBadge(status) {
+    const colors = {
+        "Activo":"success",
+        "Disponible":"success",
+        "En servicio":"primary",
+        "Licencia":"warning",
+        "Franco":"info",
+        "Inactivo":"secondary",
+        "En reparación":"warning",
+        "Fuera de servicio":"danger"
+    };
+
+    return `<span class="badge text-bg-${colors[status] || 'secondary'}">${escapeHTML(status)}</span>`;
+}
+
+// =============================================
+// NAVEGACIÓN
+// =============================================
+const titles = {
+    dashboard:"Panel principal",
+    personal:"Personal",
+    servicios:"Servicios y turnos",
+    moviles:"Móviles",
+    novedades:"Novedades",
+    relevos:"Relevo de guardia",
+    cuadricula:"Cuadrícula",
+    almanaque:"Almanaque"
+};
+
+function showSection(id) {
+    document.querySelectorAll(".section").forEach(s => s.classList.remove("active"));
+    document.querySelectorAll("#mainMenu button").forEach(b => b.classList.remove("active"));
+
+    document.getElementById(id).classList.add("active");
+    document.querySelector(`[data-section="${id}"]`).classList.add("active");
+    document.getElementById("pageTitle").textContent = titles[id];
+
+    if(id === "cuadricula") renderGrid();
+
+    if(id === "almanaque") {
+        renderCalendar();
+        renderCalendarAssignments();
+    }
+}
+
+document.querySelectorAll("#mainMenu button").forEach(button => {
+    button.addEventListener("click", () => showSection(button.dataset.section));
+});
+
+// =============================================
+// PERSONAL
+// =============================================
+document.getElementById("personForm").addEventListener("submit", function(e) {
+    e.preventDefault();
+
+    const data = Object.fromEntries(new FormData(this));
+
+    if(db.personal.some(p => p.legajo.toLowerCase() === data.legajo.toLowerCase())) {
+        alert("Ya existe un registro con ese legajo.");
+        return;
+    }
+
+    db.personal.push({id:uid(), ...data});
+    this.reset();
+    saveDB();
+});
+
+function renderPeople() {
+    const term = document.getElementById("searchPerson").value.toLowerCase();
+
+    const rows = db.personal.filter(p =>
+        [p.legajo,p.nombre,p.jerarquia,p.destino].join(" ").toLowerCase().includes(term)
+    );
+
+    document.getElementById("personTable").innerHTML = rows.length ? rows.map(p => `
+        <tr>
+            <td>${escapeHTML(p.legajo)}</td>
+            <td class="fw-semibold">${escapeHTML(p.nombre)}</td>
+            <td>${escapeHTML(p.jerarquia)}</td>
+            <td>${escapeHTML(p.destino)}</td>
+            <td>${statusBadge(p.estado)}</td>
+            <td class="no-print">
+                <button class="btn btn-sm btn-outline-primary" onclick="editPerson('${p.id}')">
+                    <i class="bi bi-pencil"></i>
+                </button>
+                <button class="btn btn-sm btn-outline-danger" onclick="deleteRecord('personal','${p.id}')">
+                    <i class="bi bi-trash"></i>
+                </button>
+            </td>
+        </tr>
+    `).join("") : emptyRow(6);
+}
+
+document.getElementById("searchPerson").addEventListener("input", renderPeople);
+
+function editPerson(id) {
+    const p = db.personal.find(x => x.id === id);
+    if(!p) return;
+
+    const nombre = prompt("Apellido y nombre:", p.nombre);
+    if(nombre === null) return;
+
+    const jerarquia = prompt("Jerarquía:", p.jerarquia);
+    if(jerarquia === null) return;
+
+    const destino = prompt("Destino / Sección:", p.destino);
+    if(destino === null) return;
+
+    const estado = prompt("Estado (Activo, Licencia, Franco, Inactivo):", p.estado);
+    if(estado === null) return;
+
+    Object.assign(p, {nombre, jerarquia, destino, estado});
+    saveDB();
+}
+
+// =============================================
+// MOVILES
+// =============================================
+document.getElementById("vehicleForm").addEventListener("submit", function(e) {
+    e.preventDefault();
+
+    const data = Object.fromEntries(new FormData(this));
+
+    if(db.moviles.some(v => v.interno.toLowerCase() === data.interno.toLowerCase())) {
+        alert("Ese interno ya está registrado.");
+        return;
+    }
+
+    db.moviles.push({id:uid(), ...data});
+    this.reset();
+    saveDB();
+});
+
+function renderVehicles() {
+    document.getElementById("vehicleTable").innerHTML = db.moviles.length
+        ? db.moviles.map(v => `
+            <tr>
+                <td class="fw-bold">${escapeHTML(v.interno)}</td>
+                <td>${escapeHTML(v.patente)}</td>
+                <td>${escapeHTML(v.tipo)}</td>
+                <td>${statusBadge(v.estado)}</td>
+                <td class="no-print">
+                    <button class="btn btn-sm btn-outline-primary" onclick="editVehicle('${v.id}')">
+                        <i class="bi bi-pencil"></i>
+                    </button>
+                    <button class="btn btn-sm btn-outline-danger" onclick="deleteRecord('moviles','${v.id}')">
+                        <i class="bi bi-trash"></i>
+                    </button>
+                </td>
+            </tr>
+        `).join("") : emptyRow(5);
+}
+
+function editVehicle(id) {
+    const v = db.moviles.find(x => x.id === id);
+    if(!v) return;
+
+    const estado = prompt("Nuevo estado:", v.estado);
+    if(estado === null) return;
+
+    v.estado = estado;
+    saveDB();
+}
+
+// =============================================
+// SERVICIOS
+// =============================================
+document.getElementById("serviceForm").addEventListener("submit", function(e) {
+    e.preventDefault();
+
+    const data = Object.fromEntries(new FormData(this));
+    const person = db.personal.find(p => p.id === data.persona);
+
+    if(!person) {
+        alert("Seleccioná un integrante del personal.");
+        return;
+    }
+
+    if(person.estado !== "Activo") {
+        alert("El personal seleccionado no figura como activo.");
+        return;
+    }
+
+    db.servicios.push({
+        id:uid(),
+        ...data,
+        personaNombre:person.nombre,
+        legajo:person.legajo
+    });
+
+    this.reset();
+    document.getElementById("serviceDate").value = today();
+    saveDB();
+});
+
+function renderServices() {
+    const filter = document.getElementById("filterServiceDate").value;
+
+    const rows = db.servicios.filter(s => !filter || s.fecha === filter)
+        .sort((a,b) => (a.fecha+a.desde).localeCompare(b.fecha+b.desde));
+
+    document.getElementById("serviceTable").innerHTML = rows.length ? rows.map(s => {
+        const vehicle = db.moviles.find(v => v.id === s.movil);
+
+        return `
+        <tr>
+            <td>${escapeHTML(s.fecha)}</td>
+            <td>${escapeHTML(s.turno)}</td>
+            <td>${escapeHTML(s.desde)} - ${escapeHTML(s.hasta)}</td>
+            <td>${escapeHTML(s.personaNombre)}</td>
+            <td>${escapeHTML(s.funcion)}</td>
+            <td>${escapeHTML(s.sector)}</td>
+            <td>${vehicle ? escapeHTML(vehicle.interno) : "Sin asignar"}</td>
+            <td class="no-print">
+                <button class="btn btn-sm btn-outline-danger" onclick="deleteRecord('servicios','${s.id}')">
+                    <i class="bi bi-trash"></i>
+                </button>
+            </td>
+        </tr>`;
+    }).join("") : emptyRow(8);
+}
+
+// =============================================
+// NOVEDADES
+// =============================================
+document.getElementById("newsForm").addEventListener("submit", function(e) {
+    e.preventDefault();
+
+    const data = Object.fromEntries(new FormData(this));
+    db.novedades.unshift({id:uid(), ...data});
+
+    this.reset();
+    document.getElementById("newsDate").value = today();
+    saveDB();
+});
+
+function renderNews() {
+    document.getElementById("newsTable").innerHTML = db.novedades.length
+        ? db.novedades.map(n => `
+            <div class="border rounded-3 p-3 mb-3">
+                <div class="d-flex justify-content-between flex-wrap gap-2">
+                    <div>
+                        <span class="badge text-bg-primary">${escapeHTML(n.tipo)}</span>
+                        <strong class="ms-2">${escapeHTML(n.fecha)} ${escapeHTML(n.hora)}</strong>
+                    </div>
+                    <button class="btn btn-sm btn-outline-danger no-print" onclick="deleteRecord('novedades','${n.id}')">
+                        <i class="bi bi-trash"></i>
+                    </button>
+                </div>
+                <p class="my-2">${escapeHTML(n.descripcion).replace(/\n/g,"<br>")}</p>
+                <small class="text-muted">Responsable: ${escapeHTML(n.responsable)}</small>
+            </div>
+        `).join("") : `<div class="empty">No hay novedades registradas.</div>`;
+}
+
+// =============================================
+// RELEVOS
+// =============================================
+document.getElementById("handoverForm").addEventListener("submit", function(e) {
+    e.preventDefault();
+
+    const data = Object.fromEntries(new FormData(this));
+    db.relevos.unshift({id:uid(), ...data});
+
+    this.reset();
+    document.getElementById("handoverDate").value = today();
+    document.getElementById("handoverTime").value = new Date().toTimeString().slice(0,5);
+    saveDB();
+});
+
+function renderHandovers() {
+    document.getElementById("handoverTable").innerHTML = db.relevos.length
+        ? db.relevos.map(r => `
+            <div class="border rounded-3 p-3 mb-3">
+                <div class="d-flex justify-content-between">
+                    <strong>${escapeHTML(r.fecha)} - ${escapeHTML(r.hora)}</strong>
+                    <button class="btn btn-sm btn-outline-danger no-print" onclick="deleteRecord('relevos','${r.id}')">
+                        <i class="bi bi-trash"></i>
+                    </button>
+                </div>
+                <div class="row mt-2">
+                    <div class="col-md-6"><strong>Entrega:</strong> ${escapeHTML(r.entrega)}</div>
+                    <div class="col-md-6"><strong>Recibe:</strong> ${escapeHTML(r.recibe)}</div>
+                </div>
+                <hr>
+                <strong>Estado del servicio:</strong>
+                <p>${escapeHTML(r.estado).replace(/\n/g,"<br>")}</p>
+                <strong>Pendientes:</strong>
+                <p>${escapeHTML(r.pendientes).replace(/\n/g,"<br>") || "Sin pendientes consignados."}</p>
+                <strong>Observaciones:</strong>
+                <p class="mb-0">${escapeHTML(r.observaciones).replace(/\n/g,"<br>") || "Sin observaciones."}</p>
+            </div>
+        `).join("") : `<div class="empty">No hay relevos registrados.</div>`;
+}
+
+// =============================================
+// CUADRICULA
+// =============================================
+function renderGrid() {
+    const date = document.getElementById("gridDate").value || today();
+    const shifts = ["Mañana","Tarde","Noche","24 horas","Personalizado"];
+
+    let html = `
+        <h6 class="fw-bold mb-3">Fecha: ${escapeHTML(date)}</h6>
+        <table class="table table-bordered">
+        <thead><tr><th>Turno</th><th>Horario</th><th>Personal</th><th>Función</th><th>Sector</th><th>Móvil</th></tr></thead><tbody>`;
+
+    shifts.forEach(shift => {
+        const list = db.servicios.filter(s => s.fecha === date && s.turno === shift);
+
+        if(list.length) {
+            list.forEach(s => {
+                const v = db.moviles.find(x => x.id === s.movil);
+
+                html += `<tr>
+                    <td>${escapeHTML(s.turno)}</td>
+                    <td>${escapeHTML(s.desde)} - ${escapeHTML(s.hasta)}</td>
+                    <td>${escapeHTML(s.personaNombre)}</td>
+                    <td>${escapeHTML(s.funcion)}</td>
+                    <td>${escapeHTML(s.sector)}</td>
+                    <td>${v ? escapeHTML(v.interno) : "—"}</td>
+                </tr>`;
+            });
+        } else {
+            html += `<tr><td>${shift}</td><td colspan="5" class="text-muted">Sin asignaciones</td></tr>`;
+        }
+    });
+
+    html += "</tbody></table>";
+    document.getElementById("gridTable").innerHTML = html;
+}
+
+// =============================================
+// ALMANAQUE MENSUAL
+// =============================================
+function dateKey(year, month, day) {
+    return `${year}-${String(month+1).padStart(2,'0')}-${String(day).padStart(2,'0')}`;
+}
+
+function changeMonth(amount) {
+    calendarDate.setMonth(calendarDate.getMonth() + amount);
+    renderCalendar();
+}
+
+function selectCalendarDay(date) {
+    selectedCalendarDate = date;
+    renderCalendar();
+    renderCalendarAssignments();
+}
+
+function renderCalendar() {
+    const year = calendarDate.getFullYear();
+    const month = calendarDate.getMonth();
+
+    const title = calendarDate.toLocaleDateString("es-AR", {
+        month:"long",
+        year:"numeric"
+    });
+
+    document.getElementById("calendarTitle").textContent = title;
+
+    const grid = document.getElementById("calendarGrid");
+
+    const weekdays = ["LUN","MAR","MIÉ","JUE","VIE","SÁB","DOM"];
+
+    let html = weekdays.map(day =>
+        `<div class="calendar-weekday">${day}</div>`
+    ).join("");
+
+    const firstDay = new Date(year, month, 1);
+    const offset = (firstDay.getDay() + 6) % 7;
+    const daysInMonth = new Date(year, month+1, 0).getDate();
+
+    const totalCells = Math.ceil((offset + daysInMonth) / 7) * 7;
+
+    for(let i=0; i<totalCells; i++) {
+        const dayNumber = i - offset + 1;
+
+        if(dayNumber < 1 || dayNumber > daysInMonth) {
+            const otherDate = new Date(year, month, dayNumber);
+            html += `<div class="calendar-day other-month">
+                <div class="calendar-day-number">${otherDate.getDate()}</div>
+            </div>`;
+            continue;
+        }
+
+        const date = dateKey(year, month, dayNumber);
+        const isToday = date === today();
+        const isSelected = date === selectedCalendarDate;
+
+        const assignments = db.almanaque.filter(a => a.fecha === date);
+
+        const people = assignments.filter(a => a.tipo === "persona");
+        const vehicles = assignments.filter(a => a.tipo === "movil");
+
+        let events = "";
+
+        people.slice(0,2).forEach(a => {
+            events += `<div class="calendar-event event-person">
+                <i class="bi bi-person-fill"></i> ${escapeHTML(a.nombre)}
+            </div>`;
+        });
+
+        vehicles.slice(0,2).forEach(a => {
+            events += `<div class="calendar-event event-vehicle">
+                <i class="bi bi-car-front-fill"></i> ${escapeHTML(a.nombre)}
+            </div>`;
+        });
+
+        const remaining = Math.max(0, people.length + vehicles.length - 4);
+
+        if(remaining) {
+            events += `<div class="calendar-more">+${remaining} más</div>`;
+        }
+
+        html += `
+            <div class="calendar-day ${isToday ? 'today' : ''} ${isSelected ? 'selected' : ''}"
+                 onclick="selectCalendarDay('${date}')">
+                <div class="calendar-day-number">${dayNumber}</div>
+                ${events}
+            </div>
+        `;
+    }
+
+    grid.innerHTML = html;
+
+    document.getElementById("selectedCalendarDate").textContent =
+        new Date(selectedCalendarDate + "T12:00:00").toLocaleDateString("es-AR", {
+            weekday:"long",
+            day:"2-digit",
+            month:"long",
+            year:"numeric"
+        });
+
+    renderCalendarSelectors();
+}
+
+function renderCalendarSelectors() {
+    const personSelect = document.getElementById("calendarPerson");
+    const vehicleSelect = document.getElementById("calendarVehicle");
+
+    const previousPerson = personSelect.value;
+    const previousVehicle = vehicleSelect.value;
+
+    personSelect.innerHTML =
+        `<option value="">Seleccionar personal...</option>` +
+        db.personal.filter(p => p.estado === "Activo").map(p =>
+            `<option value="${p.id}">
+                ${escapeHTML(p.jerarquia)} - ${escapeHTML(p.nombre)} (${escapeHTML(p.legajo)})
+            </option>`
+        ).join("");
+
+    vehicleSelect.innerHTML =
+        `<option value="">Seleccionar móvil...</option>` +
+        db.moviles.filter(v => v.estado === "Disponible" || v.estado === "En servicio").map(v =>
+            `<option value="${v.id}">
+                ${escapeHTML(v.interno)} - ${escapeHTML(v.tipo)}
+            </option>`
+        ).join("");
+
+    if([...personSelect.options].some(o => o.value === previousPerson)) {
+        personSelect.value = previousPerson;
+    }
+
+    if([...vehicleSelect.options].some(o => o.value === previousVehicle)) {
+        vehicleSelect.value = previousVehicle;
+    }
+}
+
+// Formulario del almanaque: permite agregar una persona,
+// un móvil o ambos en una misma operación.
+document.getElementById("calendarForm").addEventListener("submit", function(e) {
+    e.preventDefault();
+
+    const data = Object.fromEntries(new FormData(this));
+    let added = false;
+
+    if(data.persona) {
+        const person = db.personal.find(p => p.id === data.persona);
+
+        if(person && person.estado === "Activo") {
+            db.almanaque.push({
+                id:uid(),
+                fecha:selectedCalendarDate,
+                tipo:"persona",
+                referencia:person.id,
+                nombre:person.nombre,
+                legajo:person.legajo,
+                funcion:data.funcion,
+                desde:data.desde,
+                hasta:data.hasta,
+                observaciones:data.observaciones
+            });
+
+            added = true;
+        }
+    }
+
+    if(data.movil) {
+        const vehicle = db.moviles.find(v => v.id === data.movil);
+
+        if(vehicle) {
+            db.almanaque.push({
+                id:uid(),
+                fecha:selectedCalendarDate,
+                tipo:"movil",
+                referencia:vehicle.id,
+                nombre:vehicle.interno,
+                patente:vehicle.patente,
+                funcion:data.funcion,
+                desde:data.desde,
+                hasta:data.hasta,
+                observaciones:data.observaciones
+            });
+
+            added = true;
+        }
+    }
+
+    if(!added) {
+        alert("Seleccioná al menos una persona o un móvil.");
+        return;
+    }
+
+    this.reset();
+    saveDB();
+    renderCalendar();
+    renderCalendarAssignments();
+});
+
+function renderCalendarAssignments() {
+    const container = document.getElementById("calendarDayAssignments");
+
+    const assignments = db.almanaque.filter(a => a.fecha === selectedCalendarDate);
+
+    if(!assignments.length) {
+        container.innerHTML = `
+            <div class="empty">
+                <i class="bi bi-calendar-x fs-2"></i>
+                <p class="mb-0 mt-2">No hay personal ni móviles asignados para este día.</p>
+            </div>
+        `;
+        return;
+    }
+
+    const people = assignments.filter(a => a.tipo === "persona");
+    const vehicles = assignments.filter(a => a.tipo === "movil");
+
+    let html = "";
+
+    if(people.length) {
+        html += `
+            <h6 class="fw-bold mb-3">
+                <i class="bi bi-people text-primary"></i> Personal asignado
+            </h6>
+            <div class="table-responsive mb-4">
+                <table class="table table-hover">
+                    <thead>
+                        <tr>
+                            <th>Legajo</th>
+                            <th>Apellido y nombre</th>
+                            <th>Función</th>
+                            <th>Horario</th>
+                            <th>Observaciones</th>
+                            <th class="no-print">Acción</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+        `;
+
+        html += people.map(a => `
+            <tr>
+                <td>${escapeHTML(a.legajo)}</td>
+                <td class="fw-semibold">${escapeHTML(a.nombre)}</td>
+                <td>${escapeHTML(a.funcion)}</td>
+                <td>${escapeHTML(a.desde || "—")} - ${escapeHTML(a.hasta || "—")}</td>
+                <td>${escapeHTML(a.observaciones)}</td>
+                <td class="no-print">
+                    <button class="btn btn-sm btn-outline-danger" onclick="deleteCalendarAssignment('${a.id}')">
+                        <i class="bi bi-trash"></i>
+                    </button>
+                </td>
+            </tr>
+        `).join("");
+
+        html += `</tbody></table></div>`;
+    }
+
+    if(vehicles.length) {
+        html += `
+            <h6 class="fw-bold mb-3">
+                <i class="bi bi-car-front text-success"></i> Móviles asignados
+            </h6>
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead>
+                        <tr>
+                            <th>Interno</th>
+                            <th>Patente</th>
+                            <th>Función</th>
+                            <th>Horario</th>
+                            <th>Observaciones</th>
+                            <th class="no-print">Acción</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+        `;
+
+        html += vehicles.map(a => `
+            <tr>
+                <td class="fw-bold">${escapeHTML(a.nombre)}</td>
+                <td>${escapeHTML(a.patente)}</td>
+                <td>${escapeHTML(a.funcion)}</td>
+                <td>${escapeHTML(a.desde || "—")} - ${escapeHTML(a.hasta || "—")}</td>
+                <td>${escapeHTML(a.observaciones)}</td>
+                <td class="no-print">
+                    <button class="btn btn-sm btn-outline-danger" onclick="deleteCalendarAssignment('${a.id}')">
+                        <i class="bi bi-trash"></i>
+                    </button>
+                </td>
+            </tr>
+        `).join("");
+
+        html += `</tbody></table></div>`;
+    }
+
+    container.innerHTML = html;
+}
+
+function deleteCalendarAssignment(id) {
+    if(!confirm("¿Eliminar esta asignación del almanaque?")) return;
+
+    db.almanaque = db.almanaque.filter(a => a.id !== id);
+
+    saveDB();
+    renderCalendar();
+    renderCalendarAssignments();
+}
+
+// =============================================
+// ELIMINAR REGISTROS GENERALES
+// =============================================
+function deleteRecord(collection, id) {
+    if(!confirm("¿Confirmás que querés eliminar este registro?")) return;
+
+    db[collection] = db[collection].filter(x => x.id !== id);
+
+    saveDB();
+}
+
+// =============================================
+// SELECTORES DE SERVICIOS
+// =============================================
+function renderSelectors() {
+    const personSelect = document.getElementById("servicePerson");
+    const vehicleSelect = document.getElementById("serviceVehicle");
+
+    const oldPerson = personSelect.value;
+    const oldVehicle = vehicleSelect.value;
+
+    personSelect.innerHTML =
+        `<option value="">Seleccionar personal...</option>` +
+        db.personal.filter(p => p.estado === "Activo").map(p =>
+            `<option value="${p.id}">
+                ${escapeHTML(p.jerarquia)} - ${escapeHTML(p.nombre)} (${escapeHTML(p.legajo)})
+            </option>`
+        ).join("");
+
+    vehicleSelect.innerHTML =
+        `<option value="">Sin móvil asignado</option>` +
+        db.moviles.filter(v => v.estado === "Disponible").map(v =>
+            `<option value="${v.id}">
+                ${escapeHTML(v.interno)} - ${escapeHTML(v.tipo)}
+            </option>`
+        ).join("");
+
+    if([...personSelect.options].some(o => o.value === oldPerson)) {
+        personSelect.value = oldPerson;
+    }
+
+    if([...vehicleSelect.options].some(o => o.value === oldVehicle)) {
+        vehicleSelect.value = oldVehicle;
+    }
+}
+
+// =============================================
+// PANEL PRINCIPAL
+// =============================================
+function renderDashboard() {
+    const date = today();
+
+    document.getElementById("statPersonal").textContent = db.personal.length;
+
+    document.getElementById("statServicios").textContent =
+        db.servicios.filter(s => s.fecha === date).length;
+
+    document.getElementById("statMoviles").textContent =
+        db.moviles.filter(v => v.estado === "Disponible").length;
+
+    document.getElementById("statNovedades").textContent =
+        db.novedades.filter(n => n.fecha === date).length;
+
+    const services = db.servicios.filter(s => s.fecha === date);
+
+    document.getElementById("dashboardServices").innerHTML = services.length
+        ? services.map(s => {
+            const v = db.moviles.find(x => x.id === s.movil);
+
+            return `<tr>
+                <td>${escapeHTML(s.desde)} - ${escapeHTML(s.hasta)}</td>
+                <td>${escapeHTML(s.personaNombre)}</td>
+                <td>${escapeHTML(s.funcion)}</td>
+                <td>${escapeHTML(s.sector)}</td>
+                <td>${v ? escapeHTML(v.interno) : "—"}</td>
+            </tr>`;
+        }).join("") : emptyRow(5,"No hay servicios asignados para hoy.");
+
+    document.getElementById("dashboardNews").innerHTML = db.novedades
+        .filter(n => n.fecha === date)
+        .slice(0,5)
+        .map(n => `
+            <div class="border-bottom py-2">
+                <span class="badge text-bg-secondary">${escapeHTML(n.hora)}</span>
+                <strong class="ms-2">${escapeHTML(n.tipo)}</strong>
+                <div class="small mt-1">${escapeHTML(n.descripcion)}</div>
+            </div>
+        `).join("") || `<div class="text-muted">Sin novedades registradas hoy.</div>`;
+}
+
+// =============================================
+// BACKUP
+// =============================================
+function exportData() {
+    const blob = new Blob([JSON.stringify(db,null,2)], {
+        type:"application/json"
+    });
+
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+
+    a.href = url;
+    a.download = "backup_gestion_guardias_" + today() + ".json";
+    a.click();
+
+    URL.revokeObjectURL(url);
+}
+
+// =============================================
+// ACTUALIZAR TODAS LAS VISTAS
+// =============================================
+function refreshAll() {
+    renderPeople();
+    renderVehicles();
+    renderServices();
+    renderNews();
+    renderHandovers();
+    renderSelectors();
+    renderDashboard();
+    renderGrid();
+    renderCalendarSelectors();
+    renderCalendar();
+    renderCalendarAssignments();
+}
+
+// =============================================
+// INICIALIZACIÓN
+// =============================================
+document.getElementById("currentDate").textContent =
+    new Date().toLocaleDateString("es-AR", {
+        weekday:"long",
+        day:"2-digit",
+        month:"long",
+        year:"numeric"
+    });
+
+document.getElementById("serviceDate").value = today();
+document.getElementById("newsDate").value = today();
+document.getElementById("handoverDate").value = today();
+document.getElementById("handoverTime").value = new Date().toTimeString().slice(0,5);
+document.getElementById("gridDate").value = today();
+
+refreshAll();
+
+</script>
+
+</body>
+</html>

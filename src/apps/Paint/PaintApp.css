@@ -1,0 +1,346 @@
+.winpaint-root {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  background: #f3f5f8;
+  color: #111827;
+  font-family: 'Segoe UI Variable', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  font-variant-numeric: tabular-nums;
+  overflow: hidden;
+  user-select: none;
+}
+
+/* Top Bar */
+.winpaint-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 6px 12px;
+  background: #ffffff;
+  border-bottom: 1px solid rgba(15, 23, 42, 0.08);
+  flex-shrink: 0;
+  flex-wrap: wrap;
+}
+
+.winpaint-doc-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.winpaint-title-input {
+  border: 1px solid transparent;
+  border-radius: 6px;
+  padding: 3px 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #0f172a;
+  background: transparent;
+  outline: none;
+  max-width: 220px;
+  transition: border-color 140ms ease, background-color 140ms ease;
+}
+
+.winpaint-title-input:hover {
+  background: #f8fafc;
+  border-color: rgba(15, 23, 42, 0.1);
+}
+
+.winpaint-title-input:focus {
+  background: #ffffff;
+  border-color: #0067c0;
+}
+
+/* Ribbon Bar */
+.winpaint-ribbon {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+  padding: 8px 12px;
+  background: #fafbfd;
+  border-bottom: 1px solid rgba(15, 23, 42, 0.09);
+  overflow-x: auto;
+  flex-shrink: 0;
+}
+
+.winpaint-ribbon-section {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 4px;
+  padding-right: 10px;
+  border-right: 1px solid rgba(15, 23, 42, 0.08);
+  flex-shrink: 0;
+}
+
+.winpaint-ribbon-section:last-child {
+  border-right: 0;
+  padding-right: 0;
+}
+
+.winpaint-section-body {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+
+.winpaint-section-label {
+  font-size: 10.5px;
+  font-weight: 500;
+  color: #64748b;
+  text-align: center;
+  line-height: 1;
+}
+
+/* Buttons */
+.winpaint-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  height: 30px;
+  padding: 0 9px;
+  border-radius: 6px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: #1e293b;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease, transform 80ms ease;
+}
+
+.winpaint-btn:hover:not(:disabled) {
+  background: rgba(15, 23, 42, 0.05);
+  border-color: rgba(15, 23, 42, 0.08);
+}
+
+.winpaint-btn:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.winpaint-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.winpaint-btn.active {
+  background: rgba(0, 103, 192, 0.12);
+  border-color: rgba(0, 103, 192, 0.35);
+  color: #005a9e;
+}
+
+.winpaint-tool-btn {
+  width: 30px;
+  height: 30px;
+  padding: 0;
+}
+
+.winpaint-btn-surface {
+  background: #ffffff;
+  border-color: rgba(15, 23, 42, 0.12);
+}
+
+.winpaint-btn-surface:hover:not(:disabled) {
+  background: #f8fafc;
+  border-color: rgba(15, 23, 42, 0.22);
+}
+
+.winpaint-btn-primary {
+  background: #0067c0;
+  border-color: #0067c0;
+  color: #ffffff;
+}
+
+.winpaint-btn-primary:hover:not(:disabled) {
+  background: #005a9e;
+  border-color: #005a9e;
+  color: #ffffff;
+}
+
+/* Color Swatches */
+.winpaint-color-slots {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.winpaint-slot-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 3px 6px;
+  border-radius: 6px;
+  border: 1px solid transparent;
+  background: transparent;
+  cursor: pointer;
+  font-size: 10.5px;
+  color: #475569;
+}
+
+.winpaint-slot-btn.active {
+  background: rgba(0, 103, 192, 0.1);
+  border-color: rgba(0, 103, 192, 0.35);
+  color: #005a9e;
+  font-weight: 600;
+}
+
+.winpaint-slot-swatch {
+  width: 20px;
+  height: 20px;
+  border-radius: 5px;
+  border: 1px solid rgba(15, 23, 42, 0.25);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.6);
+}
+
+.winpaint-palette-grid {
+  display: grid;
+  grid-template-columns: repeat(10, 18px);
+  gap: 3px;
+}
+
+.winpaint-swatch {
+  width: 18px;
+  height: 18px;
+  border-radius: 4px;
+  border: 1px solid rgba(15, 23, 42, 0.22);
+  cursor: pointer;
+  transition: transform 100ms ease, box-shadow 100ms ease;
+}
+
+.winpaint-swatch:hover {
+  transform: scale(1.14);
+  z-index: 2;
+}
+
+.winpaint-swatch.selected {
+  box-shadow: 0 0 0 2px #ffffff, 0 0 0 3.5px #0067c0;
+}
+
+/* Canvas Viewport */
+.winpaint-stage {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  background-color: #e6eaf0;
+  background-image:
+    radial-gradient(circle at 1px 1px, rgba(15, 23, 42, 0.06) 1px, transparent 0);
+  background-size: 18px 18px;
+  display: flex;
+  padding: 24px;
+}
+
+.winpaint-canvas-frame {
+  position: relative;
+  margin: auto;
+  background: #ffffff;
+  box-shadow: 0 8px 28px rgba(15, 23, 42, 0.16), 0 1px 4px rgba(15, 23, 42, 0.08);
+  flex-shrink: 0;
+}
+
+.winpaint-canvas-main,
+.winpaint-canvas-overlay {
+  display: block;
+  image-rendering: auto;
+}
+
+.winpaint-canvas-overlay {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+/* Selection Box & Handles */
+.winpaint-selection-box {
+  position: absolute;
+  border: 1.5px dashed #0067c0;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.85);
+  cursor: move;
+  z-index: 12;
+}
+
+.winpaint-sel-handle {
+  position: absolute;
+  width: 9px;
+  height: 9px;
+  background: #ffffff;
+  border: 1.5px solid #0067c0;
+  border-radius: 2px;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+}
+
+/* Dropdown Menus & Popovers */
+.winpaint-menu-wrap {
+  position: relative;
+}
+
+.winpaint-menu {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  min-width: 235px;
+  background: #ffffff;
+  border: 1px solid rgba(15, 23, 42, 0.12);
+  border-radius: 9px;
+  box-shadow: 0 14px 34px rgba(15, 23, 42, 0.16);
+  padding: 5px;
+  z-index: 60;
+}
+
+.winpaint-menu-right {
+  left: auto;
+  right: 0;
+}
+
+.winpaint-menu-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 7px 10px;
+  border: 0;
+  background: transparent;
+  border-radius: 6px;
+  font-size: 12.5px;
+  color: #0f172a;
+  cursor: pointer;
+  text-align: left;
+}
+
+.winpaint-menu-item:hover:not(:disabled) {
+  background: rgba(0, 103, 192, 0.09);
+}
+
+.winpaint-menu-item:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.winpaint-menu-sep {
+  height: 1px;
+  background: rgba(15, 23, 42, 0.08);
+  margin: 4px 6px;
+}
+
+/* Bottom Status Bar */
+.winpaint-statusbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 5px 12px;
+  background: #ffffff;
+  border-top: 1px solid rgba(15, 23, 42, 0.08);
+  font-size: 11.5px;
+  color: #475569;
+  flex-shrink: 0;
+  flex-wrap: wrap;
+}

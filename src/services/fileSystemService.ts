@@ -164,6 +164,242 @@ Total Estimado:        $4,350 USD`,
   },
 ];
 
+const SYSTEM_DESKTOP_ENTRIES: FileItem[] = [
+  {
+    id: 'folder_juegos',
+    name: 'Juegos',
+    type: 'folder',
+    parentId: 'folder_desktop',
+    path: '/Escritorio/Juegos',
+    createdAt: '2026-01-01T00:00:00.000Z',
+    updatedAt: '2026-01-01T00:00:00.000Z',
+    isSystem: true,
+    icon: 'games',
+  },
+  {
+    id: 'game_minesweeper',
+    name: 'Buscaminas',
+    type: 'file',
+    parentId: 'folder_juegos',
+    path: '/Escritorio/Juegos/Buscaminas',
+    extension: 'app',
+    size: 0,
+    createdAt: '2026-01-01T00:00:00.000Z',
+    updatedAt: '2026-01-01T00:00:00.000Z',
+    isSystem: true,
+    icon: 'minesweeper',
+    appId: 'minesweeper',
+  },
+  {
+    id: 'game_solitaire',
+    name: 'Solitario',
+    type: 'file',
+    parentId: 'folder_juegos',
+    path: '/Escritorio/Juegos/Solitario',
+    extension: 'app',
+    size: 0,
+    createdAt: '2026-01-01T00:00:00.000Z',
+    updatedAt: '2026-01-01T00:00:00.000Z',
+    isSystem: true,
+    icon: 'solitaire',
+    appId: 'solitaire',
+  },
+  {
+    id: 'game_snake',
+    name: 'Snake',
+    type: 'file',
+    parentId: 'folder_juegos',
+    path: '/Escritorio/Juegos/Snake',
+    extension: 'app',
+    size: 0,
+    createdAt: '2026-01-01T00:00:00.000Z',
+    updatedAt: '2026-01-01T00:00:00.000Z',
+    isSystem: true,
+    icon: 'snake',
+    appId: 'snake',
+  },
+  {
+    id: 'game_tetris',
+    name: 'Tetris',
+    type: 'file',
+    parentId: 'folder_juegos',
+    path: '/Escritorio/Juegos/Tetris',
+    extension: 'app',
+    size: 0,
+    createdAt: '2026-01-01T00:00:00.000Z',
+    updatedAt: '2026-01-01T00:00:00.000Z',
+    isSystem: true,
+    icon: 'tetris',
+    appId: 'tetris',
+  },
+  {
+    id: 'game_pong',
+    name: 'Pong',
+    type: 'file',
+    parentId: 'folder_juegos',
+    path: '/Escritorio/Juegos/Pong',
+    extension: 'app',
+    size: 0,
+    createdAt: '2026-01-01T00:00:00.000Z',
+    updatedAt: '2026-01-01T00:00:00.000Z',
+    isSystem: true,
+    icon: 'pong',
+    appId: 'pong',
+  },
+  {
+    id: 'game_vamoscapi',
+    name: 'Vamos Capi',
+    type: 'file',
+    parentId: 'folder_juegos',
+    path: '/Escritorio/Juegos/Vamos Capi',
+    extension: 'app',
+    size: 0,
+    createdAt: '2026-01-01T00:00:00.000Z',
+    updatedAt: '2026-01-01T00:00:00.000Z',
+    isSystem: true,
+    icon: 'vamoscapi',
+    appId: 'vamoscapi',
+  },
+  {
+    id: 'folder_comisaria',
+    name: 'Comisaria',
+    type: 'folder',
+    parentId: 'folder_desktop',
+    path: '/Escritorio/Comisaria',
+    createdAt: '2026-01-01T00:00:00.000Z',
+    updatedAt: '2026-01-01T00:00:00.000Z',
+    isSystem: true,
+    icon: 'folder',
+  },
+  {
+    id: 'html_croquis_vial',
+    name: 'Croquis Vial.html',
+    type: 'file',
+    parentId: 'folder_comisaria',
+    path: '/Escritorio/Comisaria/Croquis Vial.html',
+    extension: 'html',
+    size: 74814,
+    createdAt: '2026-01-01T00:00:00.000Z',
+    updatedAt: '2026-01-01T00:00:00.000Z',
+    isSystem: true,
+    icon: 'croquis',
+    htmlAppId: 'croquis-vial',
+    htmlUrl: '/apps/comisaria/Croquis Vial.html',
+  },
+  {
+    id: 'html_libro_sumario',
+    name: 'LIBRO DE SUMARIO.html',
+    type: 'file',
+    parentId: 'folder_comisaria',
+    path: '/Escritorio/Comisaria/LIBRO DE SUMARIO.html',
+    extension: 'html',
+    size: 20796,
+    createdAt: '2026-01-01T00:00:00.000Z',
+    updatedAt: '2026-01-01T00:00:00.000Z',
+    isSystem: true,
+    icon: 'sumario',
+    htmlAppId: 'libro-sumario',
+    htmlUrl: '/apps/comisaria/LIBRO DE SUMARIO.html',
+  },
+  {
+    id: 'html_servicios_adicionales',
+    name: 'SERVICIOS ADICIONALES.html',
+    type: 'file',
+    parentId: 'folder_comisaria',
+    path: '/Escritorio/Comisaria/SERVICIOS ADICIONALES.html',
+    extension: 'html',
+    size: 35987,
+    createdAt: '2026-01-01T00:00:00.000Z',
+    updatedAt: '2026-01-01T00:00:00.000Z',
+    isSystem: true,
+    icon: 'servicios-adicionales',
+    htmlAppId: 'servicios-adicionales',
+    htmlUrl: '/apps/comisaria/SERVICIOS ADICIONALES.html',
+  },
+  {
+    id: 'html_servicios_guardias',
+    name: 'Servicios y Guardias.html',
+    type: 'file',
+    parentId: 'folder_comisaria',
+    path: '/Escritorio/Comisaria/Servicios y Guardias.html',
+    extension: 'html',
+    size: 57815,
+    createdAt: '2026-01-01T00:00:00.000Z',
+    updatedAt: '2026-01-01T00:00:00.000Z',
+    isSystem: true,
+    icon: 'servicios-guardias',
+    htmlAppId: 'servicios-guardias',
+    htmlUrl: '/apps/comisaria/Servicios y Guardias.html',
+  },
+  {
+    id: 'folder_investigacion',
+    name: 'Investigacion',
+    type: 'folder',
+    parentId: 'folder_desktop',
+    path: '/Escritorio/Investigacion',
+    createdAt: '2026-01-01T00:00:00.000Z',
+    updatedAt: '2026-01-01T00:00:00.000Z',
+    isSystem: true,
+    icon: 'folder',
+  },
+  {
+    id: 'html_metadatos',
+    name: 'Metadatos',
+    type: 'file',
+    parentId: 'folder_investigacion',
+    path: '/Escritorio/Investigacion/Metadatos.html',
+    extension: 'html',
+    size: 8500,
+    createdAt: '2026-01-01T00:00:00.000Z',
+    updatedAt: '2026-01-01T00:00:00.000Z',
+    isSystem: true,
+    icon: 'metadatos',
+    htmlAppId: 'metadatos',
+    htmlUrl: '/apps/investigacion/Metadatos.html',
+  },
+];
+
+const INITIAL_FILES: FileItem[] = [...DEFAULT_FILES, ...SYSTEM_DESKTOP_ENTRIES];
+
+function ensureSystemEntries(files: FileItem[]): { files: FileItem[]; changed: boolean } {
+  let changed = false;
+  const result = [...files];
+
+  for (const sysEntry of SYSTEM_DESKTOP_ENTRIES) {
+    const idx = result.findIndex(f => f.id === sysEntry.id);
+    if (idx === -1) {
+      result.push(sysEntry);
+      changed = true;
+    } else {
+      const curr = result[idx];
+      if (
+        curr.isDeleted ||
+        curr.parentId !== sysEntry.parentId ||
+        curr.htmlUrl !== sysEntry.htmlUrl ||
+        curr.htmlAppId !== sysEntry.htmlAppId ||
+        curr.appId !== sysEntry.appId ||
+        curr.icon !== sysEntry.icon ||
+        !curr.isSystem
+      ) {
+        result[idx] = {
+          ...curr,
+          parentId: sysEntry.parentId,
+          path: sysEntry.path,
+          isSystem: true,
+          isDeleted: false,
+          icon: sysEntry.icon,
+          ...(sysEntry.appId ? { appId: sysEntry.appId } : {}),
+          ...(sysEntry.htmlAppId ? { htmlAppId: sysEntry.htmlAppId } : {}),
+          ...(sysEntry.htmlUrl ? { htmlUrl: sysEntry.htmlUrl } : {}),
+        };
+        changed = true;
+      }
+    }
+  }
+
+  return { files: result, changed };
+}
+
 export class FileSystemService {
   private static currentUserId: string | null = null;
 
@@ -176,7 +412,8 @@ export class FileSystemService {
   }
 
   public static setStoredFiles(files: FileItem[]): void {
-    this.saveFiles(files);
+    const ensured = ensureSystemEntries(files);
+    this.saveFiles(ensured.files);
   }
 
   private static getStoredFiles(): FileItem[] {
@@ -184,13 +421,18 @@ export class FileSystemService {
       const key = this.getStorageKey();
       const data = localStorage.getItem(key);
       if (data) {
-        return JSON.parse(data);
+        const parsed: FileItem[] = JSON.parse(data);
+        const ensured = ensureSystemEntries(parsed);
+        if (ensured.changed) {
+          this.saveFiles(ensured.files);
+        }
+        return ensured.files;
       }
     } catch (e) {
       console.error('Error loading filesystem from localStorage:', e);
     }
-    this.saveFiles(DEFAULT_FILES);
-    return DEFAULT_FILES;
+    this.saveFiles(INITIAL_FILES);
+    return INITIAL_FILES;
   }
 
   private static saveFiles(files: FileItem[]): void {
@@ -274,6 +516,21 @@ export class FileSystemService {
     files.push(newFile);
     this.saveFiles(files);
     return newFile;
+  }
+
+  public static updateFile(id: string, updates: Partial<FileItem>): FileItem | null {
+    const files = this.getStoredFiles();
+    const index = files.findIndex(f => f.id === id);
+    if (index === -1) return null;
+
+    files[index] = {
+      ...files[index],
+      ...updates,
+      updatedAt: new Date().toISOString(),
+    };
+
+    this.saveFiles(files);
+    return files[index];
   }
 
   public static updateFileContent(id: string, content: string): FileItem | null {
@@ -363,6 +620,6 @@ export class FileSystemService {
   }
 
   public static resetToDefault(): void {
-    this.saveFiles(DEFAULT_FILES);
+    this.saveFiles(INITIAL_FILES);
   }
 }

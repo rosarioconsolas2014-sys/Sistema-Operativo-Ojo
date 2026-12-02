@@ -8,12 +8,18 @@ import {
   FileItem,
   WindowPosition,
   WindowSize,
+  HtmlAppLaunchInfo,
+  BrowserTabRequest,
+  ThemeCategory,
 } from '../types/os';
 import { APPS_REGISTRY } from '../apps/registry';
 import { FileSystemService } from '../services/fileSystemService';
 import { auth, signOutUser, testConnection } from '../services/firebase';
 import { syncService, SyncStatus } from '../services/firebaseSyncService';
 import { onAuthStateChanged, User } from 'firebase/auth';
+
+import { WALLPAPER_IMAGES, resolveWallpaperUrl } from '../assets/wallpapers';
+export { resolveWallpaperUrl };
 
 const SETTINGS_STORAGE_KEY = 'win11_settings_v1';
 const NOTIFICATIONS_STORAGE_KEY = 'win11_notifications_v1';
@@ -26,6 +32,7 @@ export interface WallpaperPreset {
   url?: string;
   gradient?: string;
   theme: 'light' | 'dark';
+  accentColor?: string;
   description?: string;
 }
 
@@ -35,7 +42,7 @@ export const WALLPAPER_PRESETS: WallpaperPreset[] = [
     id: 'tech_circuits',
     name: 'Circuitos y Microchips',
     category: 'tecnologia',
-    url: '/src/assets/images/tech_circuits_wallpaper_1794315652439.jpg',
+    url: WALLPAPER_IMAGES.tech_circuits,
     theme: 'dark',
     description: 'Tecnología digital, microprocesadores y circuitos integrados',
   },
@@ -43,7 +50,7 @@ export const WALLPAPER_PRESETS: WallpaperPreset[] = [
     id: 'tech_ai',
     name: 'Inteligencia Artificial y Redes',
     category: 'tecnologia',
-    url: '/src/assets/images/ai_neural_wallpaper_1794315652942.jpg',
+    url: WALLPAPER_IMAGES.tech_ai,
     theme: 'dark',
     description: 'Redes neuronales y algoritmos de inteligencia artificial',
   },
@@ -51,7 +58,7 @@ export const WALLPAPER_PRESETS: WallpaperPreset[] = [
     id: 'tech_cybersecurity',
     name: 'Ciberseguridad y Escudo Digital',
     category: 'tecnologia',
-    url: '/src/assets/images/cyber_security_wallpaper_1794315652612.jpg',
+    url: WALLPAPER_IMAGES.tech_cybersecurity,
     theme: 'dark',
     description: 'Criptografía, cortafuegos y seguridad de la información',
   },
@@ -59,7 +66,7 @@ export const WALLPAPER_PRESETS: WallpaperPreset[] = [
     id: 'tech_software',
     name: 'Código y Desarrollo de Software',
     category: 'tecnologia',
-    url: '/src/assets/images/code_software_wallpaper_1794315665300.jpg',
+    url: WALLPAPER_IMAGES.tech_software,
     theme: 'dark',
     description: 'Programación moderna, código limpio y desarrollo de software',
   },
@@ -67,7 +74,7 @@ export const WALLPAPER_PRESETS: WallpaperPreset[] = [
     id: 'tech_datacenter',
     name: 'Datacenter y Servidores Cloud',
     category: 'tecnologia',
-    url: '/src/assets/images/datacenter_servers_wallpaper_1794315708979.jpg',
+    url: WALLPAPER_IMAGES.tech_datacenter,
     theme: 'dark',
     description: 'Infraestructura de servidores, nube y conectividad global',
   },
@@ -75,7 +82,7 @@ export const WALLPAPER_PRESETS: WallpaperPreset[] = [
     id: 'tech_smartcity',
     name: 'Ciudades Inteligentes y Conectividad',
     category: 'tecnologia',
-    url: '/src/assets/images/smart_city_wallpaper_1794315665846.jpg',
+    url: WALLPAPER_IMAGES.tech_smartcity,
     theme: 'dark',
     description: 'Transformación digital urbana e infraestructura inteligente',
   },
@@ -83,7 +90,7 @@ export const WALLPAPER_PRESETS: WallpaperPreset[] = [
     id: 'tech_datascience',
     name: 'Ciencia de Datos y Analytics',
     category: 'tecnologia',
-    url: '/src/assets/images/data_science_wallpaper_1794315665999.jpg',
+    url: WALLPAPER_IMAGES.tech_datascience,
     theme: 'dark',
     description: 'Modelos de datos masivos, telemetría y visualización analítica',
   },
@@ -91,7 +98,7 @@ export const WALLPAPER_PRESETS: WallpaperPreset[] = [
     id: 'tech_monitoring',
     name: 'Centro de Monitoreo y Videovigilancia',
     category: 'tecnologia',
-    url: '/src/assets/images/monitoring_center_wallpaper_1794315679864.jpg',
+    url: WALLPAPER_IMAGES.tech_monitoring,
     theme: 'dark',
     description: 'Centro de operaciones de seguridad y respuesta tecnológica',
   },
@@ -101,7 +108,7 @@ export const WALLPAPER_PRESETS: WallpaperPreset[] = [
     id: 'sf_bandera',
     name: 'Colores de Santa Fe Institucional',
     category: 'santa_fe',
-    url: '/src/assets/images/santafe_flag_wallpaper_1794315693381.jpg',
+    url: WALLPAPER_IMAGES.sf_bandera,
     theme: 'dark',
     description: 'Composición institucional inspirada en la bandera de la Provincia',
   },
@@ -109,7 +116,7 @@ export const WALLPAPER_PRESETS: WallpaperPreset[] = [
     id: 'sf_mapa',
     name: 'Santa Fe - Red Digital Provincial',
     category: 'santa_fe',
-    url: '/src/assets/images/santafe_map_wallpaper_1794315695628.jpg',
+    url: WALLPAPER_IMAGES.sf_mapa,
     theme: 'dark',
     description: 'Geografía santafesina, nodos de telecomunicación y ciudades conectadas',
   },
@@ -117,7 +124,7 @@ export const WALLPAPER_PRESETS: WallpaperPreset[] = [
     id: 'sf_monumento',
     name: 'Monumento a la Bandera (Rosario)',
     category: 'santa_fe',
-    url: '/src/assets/images/monumento_bandera_wallpaper_1794315679975.jpg',
+    url: WALLPAPER_IMAGES.sf_monumento,
     theme: 'light',
     description: 'El emblema patrio y arquitectónico más representativo de Rosario',
   },
@@ -125,7 +132,7 @@ export const WALLPAPER_PRESETS: WallpaperPreset[] = [
     id: 'sf_puente',
     name: 'Puente Rosario - Victoria',
     category: 'santa_fe',
-    url: '/src/assets/images/puente_rosario_wallpaper_1794315679656.jpg',
+    url: WALLPAPER_IMAGES.sf_puente,
     theme: 'dark',
     description: 'Puente atirantado sobre las aguas del Río Paraná al atardecer',
   },
@@ -133,7 +140,7 @@ export const WALLPAPER_PRESETS: WallpaperPreset[] = [
     id: 'sf_parana',
     name: 'Río Paraná y Humedales',
     category: 'santa_fe',
-    url: '/src/assets/images/rio_parana_wallpaper_1794315695040.jpg',
+    url: WALLPAPER_IMAGES.sf_parana,
     theme: 'light',
     description: 'Vista panorámica de la cuenca hídrica y naturaleza santafesina',
   },
@@ -141,9 +148,36 @@ export const WALLPAPER_PRESETS: WallpaperPreset[] = [
     id: 'sf_gobierno',
     name: 'Modernización del Estado Santafesino',
     category: 'santa_fe',
-    url: '/src/assets/images/gobierno_moderno_wallpaper_1794315708711.jpg',
+    url: WALLPAPER_IMAGES.sf_gobierno,
     theme: 'light',
     description: 'Gestión pública moderna, servicios digitales y arquitectura cívica',
+  },
+  {
+    id: 'sf_invencible',
+    name: 'Santa Fe Invencible',
+    category: 'santa_fe',
+    url: WALLPAPER_IMAGES.sf_invencible,
+    theme: 'light',
+    accentColor: '#e3008c',
+    description: 'Tema institucional claro con estética minimalista, luz suave y acentos en naranja y fucsia',
+  },
+  {
+    id: 'sf_capi',
+    name: 'Capi',
+    category: 'santa_fe',
+    url: WALLPAPER_IMAGES.sf_capi,
+    theme: 'light',
+    accentColor: '#d83b01',
+    description: 'Tema luminoso protagonizado por el capibara con espíritu deportivo, naturaleza santafesina y detalles institucionales',
+  },
+  {
+    id: 'sf_vamos_capi',
+    name: 'Vamos Capi',
+    category: 'santa_fe',
+    url: WALLPAPER_IMAGES.sf_vamos_capi,
+    theme: 'light',
+    accentColor: '#e11d84',
+    description: 'Un escritorio con espíritu deportivo y protagonizado por Capi',
   },
 
   // --- WINDOWS ORIGINALES ---
@@ -151,7 +185,7 @@ export const WALLPAPER_PRESETS: WallpaperPreset[] = [
     id: 'bloom_light',
     name: 'Windows 11 Bloom (Luz)',
     category: 'windows',
-    url: '/src/assets/images/win11_bloom_light_1794310927808.jpg',
+    url: WALLPAPER_IMAGES.bloom_light,
     theme: 'light',
     description: 'Fondo oficial claro de Windows 11',
   },
@@ -159,7 +193,7 @@ export const WALLPAPER_PRESETS: WallpaperPreset[] = [
     id: 'bloom_dark',
     name: 'Windows 11 Bloom (Oscuro)',
     category: 'windows',
-    url: '/src/assets/images/win11_bloom_dark_1794310928656.jpg',
+    url: WALLPAPER_IMAGES.bloom_dark,
     theme: 'dark',
     description: 'Fondo oficial oscuro de Windows 11',
   },
@@ -167,7 +201,7 @@ export const WALLPAPER_PRESETS: WallpaperPreset[] = [
     id: 'sunrise',
     name: 'Amanecer en las Montañas',
     category: 'windows',
-    url: '/src/assets/images/win11_sunrise_landscape_1794310929885.jpg',
+    url: WALLPAPER_IMAGES.sunrise,
     theme: 'light',
     description: 'Fotografía escénica de naturaleza y luz solar',
   },
@@ -192,10 +226,12 @@ export const WALLPAPER_PRESETS: WallpaperPreset[] = [
 const DEFAULT_SETTINGS: OSSettings = {
   wallpaper: {
     type: 'image',
-    value: '/src/assets/images/win11_bloom_light_1794310927808.jpg',
+    value: WALLPAPER_IMAGES.bloom_light,
     fit: 'cover',
   },
   theme: 'light',
+  themeCategory: 'windows',
+  activePresetId: 'bloom_light',
   accentColor: '#0078d4', // Windows Blue
   windowTransparency: true,
   acrylicIntensity: 85,
@@ -236,7 +272,16 @@ interface OSContextType {
   updateWindowPosition: (id: string, position: WindowPosition) => void;
   updateWindowSize: (id: string, size: WindowSize) => void;
 
+  pendingHtmlLaunch: HtmlAppLaunchInfo | null;
+  requestOpenHtmlApp: (app: HtmlAppLaunchInfo) => void;
+  cancelHtmlLaunch: () => void;
+  openHtmlInWindow: (app: HtmlAppLaunchInfo) => void;
+  openHtmlInBrowserTab: (app: HtmlAppLaunchInfo) => void;
+  browserTabRequest: BrowserTabRequest | null;
+  consumeBrowserTabRequest: (reqId: number) => void;
+
   settings: OSSettings;
+  activeThemeCategory: ThemeCategory;
   updateSettings: (partial: Partial<OSSettings>) => void;
   resetAllSettings: () => void;
 
@@ -311,6 +356,8 @@ export const OSProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
   const [windows, setWindows] = useState<WindowItem[]>([]);
   const [activeWindowId, setActiveWindowId] = useState<string | null>(null);
   const [topZIndex, setTopZIndex] = useState<number>(100);
+  const [pendingHtmlLaunch, setPendingHtmlLaunch] = useState<HtmlAppLaunchInfo | null>(null);
+  const [browserTabRequest, setBrowserTabRequest] = useState<BrowserTabRequest | null>(null);
 
   // Desktop files
   const [desktopFiles, setDesktopFiles] = useState<FileItem[]>(() =>
@@ -636,7 +683,7 @@ export const OSProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
         id: `win_${appId}_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`,
         appId,
         title: meta?.customTitle || appDef.name,
-        icon: appDef.icon,
+        icon: meta?.customIcon || appDef.icon,
         state: 'normal',
         position: { x: defaultX, y: defaultY },
         size: { ...appDef.defaultSize },
@@ -649,6 +696,74 @@ export const OSProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
       return newZ;
     });
   }, [windows, bringToFront]);
+
+  // Unified HTML App Launcher Actions
+  const requestOpenHtmlApp = useCallback((app: HtmlAppLaunchInfo) => {
+    setPendingHtmlLaunch(app);
+  }, []);
+
+  const cancelHtmlLaunch = useCallback(() => {
+    setPendingHtmlLaunch(null);
+  }, []);
+
+  const openHtmlInWindow = useCallback((app: HtmlAppLaunchInfo) => {
+    setPendingHtmlLaunch(null);
+
+    // Prevent duplicate instances of the same HTML app window
+    const existing = windows.find(
+      w => w.appId === 'htmlapp' && w.meta?.htmlAppId === app.htmlAppId
+    );
+    if (existing) {
+      if (existing.state === 'minimized') {
+        setWindows(curr =>
+          curr.map(w => (w.id === existing.id ? { ...w, state: 'normal' } : w))
+        );
+      }
+      bringToFront(existing.id);
+      return;
+    }
+
+    openApp('htmlapp', {
+      htmlAppId: app.htmlAppId,
+      url: app.url,
+      customTitle: app.name,
+      customIcon: app.icon,
+    });
+  }, [windows, bringToFront, openApp]);
+
+  const openHtmlInBrowserTab = useCallback((app: HtmlAppLaunchInfo) => {
+    setPendingHtmlLaunch(null);
+    const encodedUrl = encodeURI(app.url);
+    const existingBrowser = windows.find(w => w.appId === 'browser');
+
+    if (existingBrowser) {
+      if (existingBrowser.state === 'minimized') {
+        setWindows(curr =>
+          curr.map(w => (w.id === existingBrowser.id ? { ...w, state: 'normal' } : w))
+        );
+      }
+      bringToFront(existingBrowser.id);
+      setBrowserTabRequest({
+        reqId: Date.now(),
+        url: encodedUrl,
+        title: app.name,
+        htmlAppId: app.htmlAppId,
+      });
+      return;
+    }
+
+    openApp('browser', {
+      initialTab: {
+        url: encodedUrl,
+        title: app.name,
+        htmlAppId: app.htmlAppId,
+      },
+    });
+  }, [windows, bringToFront, openApp]);
+
+  const consumeBrowserTabRequest = useCallback((reqId: number) => {
+    setBrowserTabRequest(prev => (prev?.reqId === reqId ? null : prev));
+  }, []);
 
   // Close window
   const closeWindow = useCallback((id: string) => {
@@ -751,6 +866,24 @@ export const OSProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
     setCalendarFlyoutOpen(false);
   }, []);
 
+  const activeThemeCategory: ThemeCategory = React.useMemo(() => {
+    const currentResolved = resolveWallpaperUrl(settings.wallpaper?.value);
+    const matchedByValue = WALLPAPER_PRESETS.find((preset) => {
+      const presetTarget = preset.url ? resolveWallpaperUrl(preset.url) : preset.gradient;
+      return presetTarget === currentResolved || preset.url === settings.wallpaper?.value;
+    });
+    if (matchedByValue) {
+      return matchedByValue.category;
+    }
+    if (settings.activePresetId) {
+      const matchedById = WALLPAPER_PRESETS.find((p) => p.id === settings.activePresetId);
+      if (matchedById && settings.themeCategory === matchedById.category) {
+        return matchedById.category;
+      }
+    }
+    return settings.themeCategory || 'windows';
+  }, [settings.wallpaper?.value, settings.activePresetId, settings.themeCategory]);
+
   return (
     <OSContext.Provider
       value={{
@@ -773,7 +906,16 @@ export const OSProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
         updateWindowPosition,
         updateWindowSize,
 
+        pendingHtmlLaunch,
+        requestOpenHtmlApp,
+        cancelHtmlLaunch,
+        openHtmlInWindow,
+        openHtmlInBrowserTab,
+        browserTabRequest,
+        consumeBrowserTabRequest,
+
         settings,
+        activeThemeCategory,
         updateSettings,
         resetAllSettings,
 
