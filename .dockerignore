@@ -1,0 +1,17 @@
+# Dependencias y compilaciones locales (se generan limpias dentro del contenedor)
+node_modules
+dist
+
+# Nunca empaquetar secretos ni archivos de entorno reales dentro de la imagen Docker
+.env
+.env.local
+.env.production
+!.env.example
+
+# Control de versiones y archivos temporales
+.git
+.gitignore
+.vscode
+.qodo
+*.log
+bun.lock

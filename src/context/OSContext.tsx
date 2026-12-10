@@ -11,12 +11,12 @@ import {
   HtmlAppLaunchInfo,
   BrowserTabRequest,
   ThemeCategory,
+  DomainUser,
+  InstitutionalApp,
 } from '../types/os';
 import { APPS_REGISTRY } from '../apps/registry';
 import { FileSystemService } from '../services/fileSystemService';
-import { auth, signOutUser, testConnection } from '../services/firebase';
-import { syncService, SyncStatus } from '../services/firebaseSyncService';
-import { onAuthStateChanged, User } from 'firebase/auth';
+import { AuthService } from '../services/authService';
 
 import { WALLPAPER_IMAGES, resolveWallpaperUrl } from '../assets/wallpapers';
 export { resolveWallpaperUrl };
@@ -252,13 +252,14 @@ const DEFAULT_SETTINGS: OSSettings = {
 };
 
 interface OSContextType {
-  // Auth & Sync
-  currentUser: User | null;
+  // Autenticación de dominio (Keycloak SSO) y Apps Institucionales (MariaDB 10.10)
+  currentUser: DomainUser | null;
   authLoading: boolean;
-  syncStatus: SyncStatus;
-  isAuthModalOpen: boolean;
-  openAuthModal: () => void;
-  closeAuthModal: () => void;
+  keycloakConfigured: boolean;
+  institutionalApps: InstitutionalApp[];
+  institutionalAppsLoading: boolean;
+  refreshInstitutionalApps: () => Promise<void>;
+  loginWithKeycloak: () => void;
   logout: () => Promise<void>;
 
   windows: WindowItem[];
@@ -333,11 +334,12 @@ interface OSContextType {
 const OSContext = createContext<OSContextType | undefined>(undefined);
 
 export const OSProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
-  // Auth state
-  const [currentUser, setCurrentUser] = useState<User | null>(null);
+  // Estado de sesión SSO (Keycloak) y aplicaciones autorizadas (MariaDB 10.10)
+  const [currentUser, setCurrentUser] = useState<DomainUser | null>(null);
   const [authLoading, setAuthLoading] = useState(true);
-  const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
-  const [syncStatus, setSyncStatus] = useState<SyncStatus>('synced');
+  const [keycloakConfigured, setKeycloakConfigured] = useState(true);
+  const [institutionalApps, setInstitutionalApps] = useState<InstitutionalApp[]>([]);
+  const [institutionalAppsLoading, setInstitutionalAppsLoading] = useState(false);
 
   // Settings
   const [settings, setSettings] = useState<OSSettings>(() => {
@@ -421,60 +423,51 @@ export const OSProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
     options: [],
   });
 
-  // Test connection to Firestore on initial load
-  useEffect(() => {
-    testConnection();
+  // Consulta app por app al backend Express -> MariaDB 10.10 para cargar accesos autorizados
+  const refreshInstitutionalApps = useCallback(async () => {
+    setInstitutionalAppsLoading(true);
+    try {
+      const apps = await AuthService.fetchAuthorizedApps();
+      setInstitutionalApps(apps);
+    } finally {
+      setInstitutionalAppsLoading(false);
+    }
   }, []);
 
-  // Listen to sync status
+  // Verifica la sesión de dominio activa en el backend al cargar la aplicación
   useEffect(() => {
-    return syncService.onSyncStatusChange(setSyncStatus);
-  }, []);
+    let active = true;
 
-  // Firebase Auth listener
-  useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, async (user) => {
-      setCurrentUser(user);
-      setAuthLoading(false);
+    const bootstrapSession = async () => {
+      setAuthLoading(true);
+      const session = await AuthService.getSession();
+      if (!active) return;
 
-      if (user) {
-        setIsAuthModalOpen(false);
-        FileSystemService.setCurrentUserId(user.uid);
+      setKeycloakConfigured(session.keycloakConfigured);
 
-        // Load data from Firestore
-        const cloudData = await syncService.loadUserData(user.uid);
-        if (cloudData) {
-          if (cloudData.settings) {
-            setSettings(cloudData.settings);
-          } else {
-            // First time user: save initial settings
-            syncService.saveSettings(user.uid, settings);
-          }
-
-          if (cloudData.iconPositions) {
-            setIconPositions(cloudData.iconPositions);
-          }
-          if (cloudData.desktopSortBy) {
-            setDesktopSortBy(cloudData.desktopSortBy);
-          }
-
-          if (cloudData.files && cloudData.files.length > 0) {
-            FileSystemService.setStoredFiles(cloudData.files);
-            setDesktopFiles(FileSystemService.getDesktopItems());
-          } else {
-            // First time user: upload initial default files
-            const initialFiles = FileSystemService.getAllFiles();
-            syncService.saveAllFiles(user.uid, initialFiles);
-          }
-        }
-      } else {
-        FileSystemService.setCurrentUserId(null);
+      if (session.authenticated && session.user) {
+        setCurrentUser(session.user);
+        // Aislamos el almacenamiento local por usuario de dominio (`zentyal_username`)
+        FileSystemService.setCurrentUserId(session.user.username);
         setDesktopFiles(FileSystemService.getDesktopItems());
-      }
-    });
+        setAuthLoading(false);
 
-    return () => unsubscribe();
-  }, []);
+        // Descubrimiento de apps institucionales autorizadas en MariaDB 10.10
+        await refreshInstitutionalApps();
+      } else {
+        setCurrentUser(null);
+        setInstitutionalApps([]);
+        FileSystemService.setCurrentUserId(null);
+        setAuthLoading(false);
+      }
+    };
+
+    void bootstrapSession();
+
+    return () => {
+      active = false;
+    };
+  }, [refreshInstitutionalApps]);
 
   // Update theme class on document.documentElement
   useEffect(() => {
@@ -485,7 +478,7 @@ export const OSProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
     }
   }, [settings.theme]);
 
-  // Persist settings
+  // Persist settings locally
   const updateSettings = useCallback((partial: Partial<OSSettings>) => {
     setSettings(prev => {
       const updated = { ...prev, ...partial };
@@ -494,12 +487,9 @@ export const OSProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
       } catch (e) {
         console.error('Error saving settings:', e);
       }
-      if (currentUser) {
-        syncService.saveSettings(currentUser.uid, updated);
-      }
       return updated;
     });
-  }, [currentUser]);
+  }, []);
 
   // Handle icon move
   const handleIconMove = useCallback((id: string, x: number, y: number) => {
@@ -510,19 +500,13 @@ export const OSProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
       } catch (e) {
         console.error(e);
       }
-      if (currentUser) {
-        syncService.saveDesktopLayout(currentUser.uid, next, desktopSortBy);
-      }
       return next;
     });
-  }, [currentUser, desktopSortBy]);
+  }, []);
 
   const handleSetDesktopSortBy = useCallback((sortBy: 'name' | 'type' | 'date') => {
     setDesktopSortBy(sortBy);
-    if (currentUser) {
-      syncService.saveDesktopLayout(currentUser.uid, iconPositions, sortBy);
-    }
-  }, [currentUser, iconPositions]);
+  }, []);
 
   const resetAllSettings = useCallback(() => {
     setSettings(DEFAULT_SETTINGS);
@@ -535,18 +519,23 @@ export const OSProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
     }
     const defFiles = FileSystemService.getDesktopItems();
     setDesktopFiles(defFiles);
-    if (currentUser) {
-      syncService.saveSettings(currentUser.uid, DEFAULT_SETTINGS);
-      syncService.saveAllFiles(currentUser.uid, FileSystemService.getAllFiles());
-    }
     addNotification('Configuración restablecida', 'Se han restaurado los valores de fábrica con éxito.', 'Configuración');
-  }, [currentUser]);
+  }, []);
 
+  const loginWithKeycloak = useCallback(() => {
+    AuthService.redirectToKeycloakLogin();
+  }, []);
+
+  // Cierre de sesión SSO fail-closed (destruye sesión local + RP-Initiated Logout en Keycloak)
   const logout = useCallback(async () => {
-    await signOutUser();
+    const result = await AuthService.logout();
     setCurrentUser(null);
-    setIsAuthModalOpen(true);
-    addNotification('Sesión finalizada', 'Has cerrado sesión correctamente.', 'Seguridad');
+    setInstitutionalApps([]);
+    FileSystemService.setCurrentUserId(null);
+
+    if (result.logoutUrl) {
+      window.location.assign(result.logoutUrl);
+    }
   }, []);
 
   // Notifications logic
@@ -595,12 +584,7 @@ export const OSProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
   const refreshFiles = useCallback(() => {
     const updated = FileSystemService.getDesktopItems();
     setDesktopFiles(updated);
-    if (currentUser) {
-      // Keep Firestore in sync
-      const allFiles = FileSystemService.getAllFiles();
-      syncService.saveAllFiles(currentUser.uid, allFiles);
-    }
-  }, [currentUser]);
+  }, []);
 
   // Close menus on global click outside
   useEffect(() => {
@@ -889,10 +873,11 @@ export const OSProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
       value={{
         currentUser,
         authLoading,
-        syncStatus,
-        isAuthModalOpen,
-        openAuthModal: () => setIsAuthModalOpen(true),
-        closeAuthModal: () => setIsAuthModalOpen(false),
+        keycloakConfigured,
+        institutionalApps,
+        institutionalAppsLoading,
+        refreshInstitutionalApps,
+        loginWithKeycloak,
         logout,
 
         windows,

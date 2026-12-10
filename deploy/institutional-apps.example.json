@@ -1,0 +1,21 @@
+[
+  {
+    "id": "sd911",
+    "name": "SD 911",
+    "description": "Sistema de Desagregación 911",
+    "url": "http://10.100.35.202:8000",
+    "icon": "/assets/apps/sd911.png",
+    "enabled": true,
+    "db": {
+      "database": "sd911_back",
+      "usersTable": "usuarios",
+      "usernameColumn": "zentyal_username",
+      "softDeleteColumn": "deleted_at",
+      "requireRoleOrPermission": true,
+      "spatieModelType": "App\\Models\\Usuario",
+      "userIdColumn": "id",
+      "rolesPivotTable": "model_has_roles",
+      "permissionsPivotTable": "model_has_permissions"
+    }
+  }
+]

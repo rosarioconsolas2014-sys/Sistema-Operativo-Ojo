@@ -1,8 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { useOS, WALLPAPER_PRESETS, WallpaperPreset, resolveWallpaperUrl } from '../../context/OSContext';
 import { ThemeCategory } from '../../types/os';
-import { auth, deleteUserFile } from '../../services/firebase';
-import { syncService } from '../../services/firebaseSyncService';
 import {
   Sparkles,
   Sun,
@@ -22,7 +20,7 @@ import {
   Image as ImageIcon,
   X,
   Maximize2,
-  Cloud,
+  ShieldCheck,
   CheckCheck,
 } from 'lucide-react';
 
@@ -57,7 +55,7 @@ interface UnifiedWallpaper {
 const CUSTOM_WALLPAPERS_STORAGE_KEY = 'win11_custom_wallpapers_v1';
 
 export const SettingsApp: React.FC<SettingsProps> = ({ meta }) => {
-  const { settings, updateSettings, resetAllSettings, addNotification } = useOS();
+  const { settings, updateSettings, resetAllSettings, addNotification, currentUser } = useOS();
   const [activeTab, setActiveTab] = useState<'personalization' | 'display' | 'taskbar' | 'system'>(
     meta?.tab || 'personalization'
   );
@@ -102,7 +100,7 @@ export const SettingsApp: React.FC<SettingsProps> = ({ meta }) => {
     }
   }, [customWallpapers]);
 
-  // Apply a wallpaper immediately and save to state + Firebase
+  // Apply a wallpaper immediately and save to local settings
   const applyWallpaper = (item: {
     id?: string;
     name: string;
@@ -126,10 +124,10 @@ export const SettingsApp: React.FC<SettingsProps> = ({ meta }) => {
       activePresetId: item.isCustom ? '' : (item.id || ''),
       ...(item.accentColor ? { accentColor: item.accentColor } : {}),
     });
-    addNotification('Fondo de pantalla aplicado', `Se ha aplicado "${item.name}" y guardado en Firebase.`, 'Configuración');
+    addNotification('Fondo de pantalla aplicado', `Se ha aplicado "${item.name}" en tu entorno local.`, 'Configuración');
   };
 
-  // Upload custom wallpaper to Firebase Storage or local
+  // Carga de fondo personalizado en almacenamiento local del navegador
   const handleCustomWallpaperUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -138,28 +136,7 @@ export const SettingsApp: React.FC<SettingsProps> = ({ meta }) => {
     const fileNameClean = file.name.replace(/\.[^/.]+$/, '').slice(0, 30);
 
     try {
-      if (auth.currentUser) {
-        addNotification('Subiendo fondo...', 'Guardando fondo de pantalla en Firebase Storage...', 'Configuración');
-        const storagePath = `wallpapers/wp_${Date.now()}_${file.name}`;
-        const downloadUrl = await syncService.uploadBinary(
-          auth.currentUser.uid,
-          storagePath,
-          file
-        );
-
-        const newCustom: CustomWallpaperItem = {
-          id: `custom_${Date.now()}`,
-          name: fileNameClean || 'Fondo personalizado',
-          url: downloadUrl,
-          createdAt: new Date().toISOString(),
-          storagePath,
-          theme: 'dark',
-        };
-
-        setCustomWallpapers((prev) => [newCustom, ...prev]);
-        applyWallpaper({ ...newCustom, category: 'custom', isCustom: true });
-        addNotification('Fondo en la nube', 'Fondo guardado en Firebase Storage y aplicado exitosamente.', 'Configuración');
-      } else {
+      await new Promise<void>((resolve) => {
         const reader = new FileReader();
         reader.onload = (event) => {
           const result = event.target?.result as string;
@@ -174,25 +151,11 @@ export const SettingsApp: React.FC<SettingsProps> = ({ meta }) => {
           setCustomWallpapers((prev) => [newCustom, ...prev]);
           applyWallpaper({ ...newCustom, category: 'custom', isCustom: true });
           addNotification('Fondo aplicado', 'Se ha guardado localmente como fondo de pantalla.', 'Configuración');
+          resolve();
         };
+        reader.onerror = () => resolve();
         reader.readAsDataURL(file);
-      }
-    } catch (err) {
-      console.warn('Failed to upload to storage, using local data URL fallback:', err);
-      const reader = new FileReader();
-      reader.onload = (event) => {
-        const result = event.target?.result as string;
-        const newCustom: CustomWallpaperItem = {
-          id: `custom_${Date.now()}`,
-          name: fileNameClean || 'Fondo personalizado',
-          url: result,
-          createdAt: new Date().toISOString(),
-          theme: 'dark',
-        };
-        setCustomWallpapers((prev) => [newCustom, ...prev]);
-        applyWallpaper({ ...newCustom, category: 'custom', isCustom: true });
-      };
-      reader.readAsDataURL(file);
+      });
     } finally {
       setUploading(false);
       if (fileInputRef.current) {
@@ -219,15 +182,6 @@ export const SettingsApp: React.FC<SettingsProps> = ({ meta }) => {
     }
 
     setCustomWallpapers((prev) => prev.filter((wp) => wp.id !== item.id));
-
-    // Remove from storage if path exists
-    if (auth.currentUser && item.storagePath) {
-      try {
-        await deleteUserFile(auth.currentUser.uid, item.storagePath);
-      } catch (err) {
-        console.warn('Could not delete file from Firebase Storage:', err);
-      }
-    }
 
     if (previewItem?.id === item.id) {
       setPreviewItem(null);
@@ -307,21 +261,15 @@ export const SettingsApp: React.FC<SettingsProps> = ({ meta }) => {
       <div className="w-52 shrink-0 bg-slate-100/80 dark:bg-slate-950/60 border-r border-slate-200 dark:border-slate-800 p-3 flex flex-col space-y-1">
         <div className="flex items-center gap-2 px-2 py-3 mb-2">
           <div className="w-8 h-8 rounded-full bg-blue-600 flex items-center justify-center text-white font-bold text-xs shadow-md">
-            {auth.currentUser ? (auth.currentUser.displayName?.[0] || 'U').toUpperCase() : 'U'}
+            {(currentUser?.displayName?.[0] || currentUser?.username?.[0] || 'U').toUpperCase()}
           </div>
           <div className="truncate">
             <div className="font-semibold text-xs truncate">
-              {auth.currentUser ? (auth.currentUser.displayName || auth.currentUser.email?.split('@')[0] || 'Usuario') : 'Usuario Local'}
+              {currentUser?.displayName || currentUser?.username || 'Usuario de Dominio'}
             </div>
             <div className="text-[10px] text-slate-500 truncate flex items-center gap-1">
-              {auth.currentUser ? (
-                <>
-                  <Cloud size={10} className="text-blue-500 shrink-0" />
-                  <span>Sincronizado</span>
-                </>
-              ) : (
-                'Modo invitado / Local'
-              )}
+              <ShieldCheck size={10} className="text-emerald-500 shrink-0" />
+              <span>{currentUser ? `${currentUser.username} · DG.OJO` : 'Dominio DG.OJO'}</span>
             </div>
           </div>
         </div>
@@ -398,7 +346,7 @@ export const SettingsApp: React.FC<SettingsProps> = ({ meta }) => {
                 </span>
                 <span className="text-[11px] text-slate-500 flex items-center gap-1">
                   <CheckCheck size={13} className="text-emerald-500" />
-                  <span>Sincronizado con Firebase</span>
+                  <span>Guardado localmente</span>
                 </span>
               </div>
 
@@ -456,7 +404,7 @@ export const SettingsApp: React.FC<SettingsProps> = ({ meta }) => {
                   className="flex items-center gap-1.5 px-3.5 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-semibold shadow-xs transition-all active:scale-98 disabled:opacity-50"
                 >
                   <Upload size={13} />
-                  <span>{uploading ? 'Subiendo a Firebase...' : 'Subir fondo propio'}</span>
+                  <span>{uploading ? 'Cargando fondo...' : 'Subir fondo propio'}</span>
                 </button>
               </div>
             </div>
@@ -930,8 +878,8 @@ export const SettingsApp: React.FC<SettingsProps> = ({ meta }) => {
                   <span className="font-medium">React 19 + Vite + Tailwind CSS</span>
                 </div>
                 <div>
-                  <span className="text-slate-400 block text-[11px]">Almacenamiento Virtual</span>
-                  <span className="font-medium">Cloud Firestore + Firebase Storage</span>
+                  <span className="text-slate-400 block text-[11px]">Autenticación y Acceso</span>
+                  <span className="font-medium">Keycloak SSO (DG.OJO) + MariaDB 10.10</span>
                 </div>
                 <div>
                   <span className="text-slate-400 block text-[11px]">Estado del Sistema</span>

@@ -3,7 +3,7 @@ import { useOS, resolveWallpaperUrl } from '../../context/OSContext';
 import { ArrowRight, User } from 'lucide-react';
 
 export const LockScreen: React.FC = () => {
-  const { powerState, setPowerState, settings } = useOS();
+  const { powerState, setPowerState, settings, currentUser } = useOS();
   const [currentTime, setCurrentTime] = useState(new Date());
   const [showLogin, setShowLogin] = useState(false);
 
@@ -68,7 +68,9 @@ export const LockScreen: React.FC = () => {
               <User size={40} />
             </div>
 
-            <span className="text-lg font-semibold tracking-tight">Usuario</span>
+            <span className="text-lg font-semibold tracking-tight">
+              {currentUser?.displayName || currentUser?.username || 'Usuario de Dominio'}
+            </span>
 
             <button
               onClick={(e) => {

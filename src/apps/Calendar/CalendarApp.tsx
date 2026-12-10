@@ -1,8 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useOS } from '../../context/OSContext';
 import { CalendarEvent } from '../../types/os';
-import { auth } from '../../services/firebase';
-import { syncService } from '../../services/firebaseSyncService';
 import {
   ChevronLeft,
   ChevronRight,
@@ -93,9 +91,6 @@ export const CalendarApp: React.FC = () => {
     };
 
     saveEvents([...events, newEvt]);
-    if (auth.currentUser) {
-      syncService.saveCalendarEvent(auth.currentUser.uid, newEvt);
-    }
     setIsModalOpen(false);
     setNewTitle('');
     setNewDesc('');
@@ -105,9 +100,6 @@ export const CalendarApp: React.FC = () => {
   const handleDeleteEvent = (id: string) => {
     const next = events.filter(e => e.id !== id);
     saveEvents(next);
-    if (auth.currentUser) {
-      syncService.deleteCalendarEvent(auth.currentUser.uid, id);
-    }
     addNotification('Evento eliminado', 'El evento ha sido eliminado de la agenda.', 'Calendario');
   };
 

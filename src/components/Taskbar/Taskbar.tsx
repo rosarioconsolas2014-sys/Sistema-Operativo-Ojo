@@ -13,12 +13,9 @@ import {
   VolumeX,
   Battery,
   Bell,
-  SunMedium,
   CloudSun,
-  Cloud,
+  ShieldCheck,
   RotateCw,
-  Check,
-  AlertCircle,
 } from 'lucide-react';
 
 export const Taskbar: React.FC = () => {
@@ -36,9 +33,10 @@ export const Taskbar: React.FC = () => {
     toggleQuickSettings,
     toggleCalendarFlyout,
     notifications,
-    syncStatus,
     currentUser,
-    openAuthModal,
+    institutionalApps,
+    institutionalAppsLoading,
+    refreshInstitutionalApps,
   } = useOS();
 
   const [timeStr, setTimeStr] = useState('');
@@ -232,39 +230,23 @@ export const Taskbar: React.FC = () => {
 
         {/* Right Side: System Tray */}
         <div className="flex items-center gap-1 min-w-[140px] justify-end">
-          {/* Cloud Sync Status Indicator */}
-          <button
-            onClick={currentUser ? undefined : openAuthModal}
-            className="flex items-center gap-1 px-1.5 py-1 rounded-lg hover:bg-black/5 dark:hover:bg-white/10 transition-colors"
-            title={
-              !currentUser
-                ? 'Modo Local (Invitado). Haz clic para iniciar sesión con Firebase'
-                : syncStatus === 'saving'
-                ? 'Guardando cambios en Firebase...'
-                : syncStatus === 'synced'
-                ? 'Sincronizado con Firebase'
-                : 'Error de sincronización con Firebase'
-            }
-          >
-            {!currentUser ? (
-              <Cloud size={14} className="text-slate-400 opacity-60" />
-            ) : syncStatus === 'saving' ? (
-              <div className="flex items-center gap-1 text-[10px] text-blue-500 font-medium">
-                <RotateCw size={12} className="animate-spin" />
-                <span className="hidden lg:inline text-[9px]">Guardando</span>
-              </div>
-            ) : syncStatus === 'synced' ? (
-              <div className="relative">
-                <Cloud size={14} className="text-emerald-500" />
-                <Check size={8} className="absolute inset-0 m-auto text-emerald-600 stroke-[3]" />
-              </div>
-            ) : (
-              <div className="relative">
-                <Cloud size={14} className="text-amber-500" />
-                <AlertCircle size={8} className="absolute inset-0 m-auto text-amber-600 stroke-[3]" />
-              </div>
-            )}
-          </button>
+          {/* Indicador de sesión SSO de Dominio DG.OJO */}
+          {currentUser && (
+            <button
+              onClick={() => void refreshInstitutionalApps()}
+              className="flex items-center gap-1.5 px-2 py-1 rounded-lg hover:bg-black/5 dark:hover:bg-white/10 transition-colors"
+              title={`Sesión SSO: ${currentUser.username} (DG.OJO) · ${institutionalApps.length} app(s) autorizada(s). Clic para actualizar permisos`}
+            >
+              {institutionalAppsLoading ? (
+                <RotateCw size={13} className="animate-spin text-blue-500" />
+              ) : (
+                <ShieldCheck size={14} className="text-emerald-500" />
+              )}
+              <span className="hidden xl:inline text-[10px] font-semibold text-slate-600 dark:text-slate-300 max-w-[110px] truncate">
+                {currentUser.username}
+              </span>
+            </button>
+          )}
 
           {/* Language Selector */}
           <div className="px-1.5 py-1 text-[11px] font-semibold text-slate-600 dark:text-slate-400 rounded hover:bg-black/5 dark:hover:bg-white/10 cursor-pointer">

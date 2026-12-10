@@ -1,0 +1,27 @@
+services:
+  app-escritorio-ojo:
+    container_name: app-escritorio-ojo
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        HTTP_PROXY: http://10.100.254.240:3128
+        HTTPS_PROXY: http://10.100.254.240:3128
+    ports:
+      - "3000:3000"
+    extra_hosts:
+      - "acceso.dg.ojo:10.100.35.202"
+    env_file:
+      - .env
+    restart: unless-stopped
+    networks:
+      - red_cas
+      - red_web
+
+networks:
+  red_cas:
+    external: true
+    name: microapps-poc_red_cas
+  red_web:
+    external: true
+    name: microapps-poc_red_web

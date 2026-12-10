@@ -110,7 +110,7 @@ export function resolveWallpaperUrl(value?: string | null): string {
     return value;
   }
 
-  // Remote URLs (Firebase Storage, HTTPS)
+  // Remote URLs (HTTPS / intranet)
   if (value.startsWith('http://') || value.startsWith('https://')) {
     return value;
   }

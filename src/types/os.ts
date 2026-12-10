@@ -134,3 +134,18 @@ export interface ContextMenuOption {
 }
 
 export type PowerState = 'normal' | 'locked' | 'restarting' | 'sleep' | 'shutdown';
+
+export interface DomainUser {
+  username: string;
+  displayName: string;
+  email?: string;
+  subject?: string;
+}
+
+export interface InstitutionalApp {
+  id: string;
+  name: string;
+  description: string;
+  url: string;
+  icon: string;
+}

@@ -14,7 +14,7 @@ import {
   Folder,
   FileText,
   Sparkles,
-  LogIn,
+  ShieldCheck,
 } from 'lucide-react';
 
 export const StartMenu: React.FC = () => {
@@ -27,7 +27,6 @@ export const StartMenu: React.FC = () => {
     desktopFiles,
     currentUser,
     logout,
-    openAuthModal,
   } = useOS();
 
   const [searchQuery, setSearchQuery] = useState('');
@@ -258,51 +257,42 @@ export const StartMenu: React.FC = () => {
             className="flex items-center gap-2.5 cursor-pointer hover:opacity-80 transition-opacity"
           >
             <div className="w-8 h-8 rounded-full bg-blue-600 flex items-center justify-center text-white font-bold text-xs shadow-md">
-              {currentUser?.email ? currentUser.email[0].toUpperCase() : 'U'}
+              {(currentUser?.displayName?.[0] || currentUser?.username?.[0] || 'U').toUpperCase()}
             </div>
             <div className="text-left">
               <span className="font-semibold text-xs block truncate max-w-[170px]">
-                {currentUser?.email ? currentUser.email.split('@')[0] : 'Usuario Local'}
+                {currentUser?.displayName || currentUser?.username || 'Usuario de Dominio'}
               </span>
-              <span className="text-[10px] text-slate-400 block truncate max-w-[170px]">
-                {currentUser ? 'Cuenta en la nube' : 'Modo local'}
+              <span className="text-[10px] text-slate-400 block truncate max-w-[170px] flex items-center gap-1">
+                <ShieldCheck size={10} className="text-emerald-500 shrink-0" />
+                <span>{currentUser ? `${currentUser.username} · DG.OJO` : 'Dominio DG.OJO'}</span>
               </span>
             </div>
           </div>
 
           {/* User Account Dropdown */}
-          {userDropdownOpen && (
-            <div className="absolute left-0 bottom-12 min-w-[210px] py-1.5 px-1 rounded-xl shadow-2xl win-acrylic-light dark:win-acrylic-dark border border-black/10 dark:border-white/10 z-50 text-xs animate-in fade-in zoom-in-95">
-              {currentUser ? (
-                <>
-                  <div className="px-3 py-1.5 border-b border-black/5 dark:border-white/10 text-[11px] text-slate-400">
-                    Conectado como <strong className="text-slate-200 block truncate">{currentUser.email}</strong>
-                  </div>
-                  <button
-                    onClick={() => {
-                      logout();
-                      setUserDropdownOpen(false);
-                      setStartMenuOpen(false);
-                    }}
-                    className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg hover:bg-red-500/10 text-red-600 dark:text-red-400 transition-colors text-left font-medium mt-1"
-                  >
-                    <LogOut size={14} />
-                    <span>Cerrar sesión</span>
-                  </button>
-                </>
-              ) : (
-                <button
-                  onClick={() => {
-                    openAuthModal();
-                    setUserDropdownOpen(false);
-                    setStartMenuOpen(false);
-                  }}
-                  className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg hover:bg-blue-500/10 text-blue-600 dark:text-blue-400 transition-colors text-left font-medium"
-                >
-                  <LogIn size={14} />
-                  <span>Iniciar sesión con Firebase</span>
-                </button>
-              )}
+          {userDropdownOpen && currentUser && (
+            <div className="absolute left-0 bottom-12 min-w-[220px] py-1.5 px-1 rounded-xl shadow-2xl win-acrylic-light dark:win-acrylic-dark border border-black/10 dark:border-white/10 z-50 text-xs animate-in fade-in zoom-in-95">
+              <div className="px-3 py-1.5 border-b border-black/5 dark:border-white/10 text-[11px] text-slate-500 dark:text-slate-400">
+                Sesión de dominio SSO
+                <strong className="text-slate-800 dark:text-slate-100 block truncate">
+                  {currentUser.username}
+                </strong>
+                {currentUser.email && (
+                  <span className="text-[10px] opacity-80 block truncate">{currentUser.email}</span>
+                )}
+              </div>
+              <button
+                onClick={() => {
+                  setUserDropdownOpen(false);
+                  setStartMenuOpen(false);
+                  void logout();
+                }}
+                className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg hover:bg-red-500/10 text-red-600 dark:text-red-400 transition-colors text-left font-medium mt-1"
+              >
+                <LogOut size={14} />
+                <span>Cerrar sesión SSO</span>
+              </button>
             </div>
           )}
         </div>

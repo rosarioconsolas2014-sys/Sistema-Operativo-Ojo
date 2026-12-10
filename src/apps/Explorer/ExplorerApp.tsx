@@ -4,8 +4,6 @@ import { FileItem } from '../../types/os';
 import { FileSystemService } from '../../services/fileSystemService';
 import { FileThumbnailOrIcon } from '../../components/UI/FileThumbnailOrIcon';
 import { classifyFile, formatFileSize } from '../../utils/fileVisuals';
-import { auth } from '../../services/firebase';
-import { syncService } from '../../services/firebaseSyncService';
 import {
   ArrowLeft,
   ArrowRight,
@@ -160,31 +158,6 @@ export const ExplorerApp: React.FC<ExplorerProps> = ({ meta }) => {
 
     for (const file of Array.from(selectedFiles)) {
       const ext = (file.name.split('.').pop() || 'txt').toLowerCase();
-      const isBinary =
-        file.type.startsWith('image/') ||
-        file.type === 'application/pdf' ||
-        file.type.startsWith('audio/') ||
-        file.type.startsWith('video/') ||
-        binaryExts.has(ext) ||
-        file.size > 20000;
-
-      try {
-        if (auth.currentUser && isBinary) {
-          addNotification('Subiendo a la nube...', `Subiendo "${file.name}" a Firebase Storage...`, 'Explorador');
-          const storageUrl = await syncService.uploadBinary(
-            auth.currentUser.uid,
-            `explorer/${Date.now()}_${file.name}`,
-            file
-          );
-          FileSystemService.createFile(currentFolderId, file.name, storageUrl, ext);
-          loadFolder(currentFolderId);
-          refreshFiles();
-          addNotification('Archivo en la nube', `"${file.name}" almacenado en Firebase Storage.`, 'Explorador');
-          continue;
-        }
-      } catch (err) {
-        console.warn('Firebase Storage upload failed, falling back to local reader:', err);
-      }
 
       await new Promise<void>((resolve) => {
         const reader = new FileReader();

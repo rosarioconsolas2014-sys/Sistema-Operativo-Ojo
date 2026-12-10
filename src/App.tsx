@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { OSProvider, useOS } from './context/OSContext';
 import { Desktop } from './components/Desktop/Desktop';
 import { WindowManager } from './components/WindowManager/WindowManager';
@@ -10,48 +10,51 @@ import { AuthModal } from './components/System/AuthModal';
 import { HtmlLaunchDialog } from './components/System/HtmlLaunchDialog';
 
 function DesktopSimulatorContent() {
-  const { currentUser, authLoading, isAuthModalOpen, closeAuthModal } = useOS();
-  const [guestDismissed, setGuestDismissed] = useState(false);
+  const { currentUser, authLoading } = useOS();
 
-  // Show AuthModal if user is not authenticated and hasn't dismissed, or if explicitly opened
-  const showAuth = (!currentUser && !guestDismissed && !authLoading) || isAuthModalOpen;
+  // Política fail-closed: mientras se valida la sesión con el backend, no se expone el escritorio
+  if (authLoading) {
+    return (
+      <div className="relative h-screen w-screen overflow-hidden select-none bg-slate-950 font-sans flex flex-col items-center justify-center text-white gap-4">
+        <div className="w-10 h-10 rounded-full border-2 border-cyan-400/30 border-t-cyan-400 animate-spin" />
+        <p className="text-xs text-slate-300 tracking-wide">
+          Verificando sesión de dominio institucional...
+        </p>
+      </div>
+    );
+  }
+
+  // Acceso obligatorio mediante usuario de dominio (Keycloak / Zentyal AD), sin modo invitado
+  if (!currentUser) {
+    return (
+      <div className="relative h-screen w-screen overflow-hidden select-none bg-slate-950 font-sans">
+        <AuthModal />
+      </div>
+    );
+  }
 
   return (
     <div className="relative h-screen w-screen overflow-hidden select-none bg-slate-900 font-sans">
-      {/* Windows 11 Desktop Layer */}
+      {/* Escritorio Institucional */}
       <Desktop />
 
-      {/* Windows Floating Window Manager Layer */}
+      {/* Gestor de ventanas locales */}
       <WindowManager />
 
-      {/* Windows 11 Taskbar & System Tray */}
+      {/* Barra de tareas y bandeja del sistema */}
       <Taskbar />
 
-      {/* Toast Notifications */}
+      {/* Notificaciones del sistema */}
       <NotificationToast />
 
-      {/* Unified HTML App Execution Modal */}
+      {/* Diálogo unificado para utilidades HTML locales */}
       <HtmlLaunchDialog />
 
-      {/* System Lock Screen (when locked) */}
+      {/* Pantalla de bloqueo */}
       <LockScreen />
 
-      {/* System Power States (restarting, sleep, shutdown) */}
+      {/* Estados de energía */}
       <PowerOverlay />
-
-      {/* Firebase Authentication Modal */}
-      {showAuth && (
-        <AuthModal
-          onSuccess={() => {
-            setGuestDismissed(true);
-            closeAuthModal();
-          }}
-          onContinueAsGuest={() => {
-            setGuestDismissed(true);
-            closeAuthModal();
-          }}
-        />
-      )}
     </div>
   );
 }

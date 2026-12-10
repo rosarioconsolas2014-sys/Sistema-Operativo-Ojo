@@ -2,6 +2,7 @@ import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { useOS, resolveWallpaperUrl } from '../../context/OSContext';
 import { DesktopIcon } from './DesktopIcon';
 import { ContextMenu } from './ContextMenu';
+import { InstitutionalAppsPanel } from './InstitutionalAppsPanel';
 import { ContextMenuOption, HtmlAppLaunchInfo } from '../../types/os';
 import { FileSystemService } from '../../services/fileSystemService';
 import { HTML_APPS } from '../../apps/htmlApps';
@@ -28,6 +29,7 @@ export const Desktop: React.FC = () => {
     updateSettings,
     desktopFiles,
     refreshFiles,
+    refreshInstitutionalApps,
     openContextMenu,
     setSelectedDesktopIconIds,
     openApp,
@@ -149,7 +151,8 @@ export const Desktop: React.FC = () => {
         icon: <RefreshCw size={14} />,
         action: () => {
           refreshFiles();
-          addNotification('Escritorio actualizado', 'Vista de iconos sincronizada.', 'Escritorio');
+          void refreshInstitutionalApps();
+          addNotification('Escritorio actualizado', 'Vista de iconos y permisos sincronizados.', 'Escritorio');
         },
       },
       { divider: true, id: 'd_desk_1', label: '' },
@@ -323,6 +326,9 @@ export const Desktop: React.FC = () => {
           />
         ))}
       </div>
+
+      {/* Recuadro de aplicaciones institucionales autorizadas (lado derecho, solo visible si tiene >= 1 app) */}
+      <InstitutionalAppsPanel />
 
       {/* Rubber band selection box */}
       {selectionBox?.isSelecting && (

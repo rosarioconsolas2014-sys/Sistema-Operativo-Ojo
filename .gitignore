@@ -6,3 +6,5 @@ coverage/
 *.log
 .env*
 !.env.example
+deploy/ca-proxy.crt
+deploy/institutional-apps.json
