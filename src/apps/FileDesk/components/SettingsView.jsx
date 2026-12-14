@@ -204,14 +204,17 @@ export default function SettingsView({
                 Aceptar conexiones de dispositivos autorizados automáticamente
               </p>
               <p className="text-xs text-slate-500 dark:text-slate-400">
-                La autorización de cada transferencia de archivos sigue mostrándose para tu seguridad.
+                Recordar los dispositivos autorizados para permitir futuras conexiones sin tener que aceptar cada solicitud de conexión.
+              </p>
+              <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                La autorización de cada transferencia de archivos seguirá mostrándose para tu seguridad.
               </p>
             </div>
             <input
               type="checkbox"
               checked={settings.autoAcceptTrusted}
               onChange={(e) => onUpdateSettings({ autoAcceptTrusted: e.target.checked })}
-              className="h-4 w-4 accent-[#D92B3A]"
+              className="h-4 w-4 shrink-0 accent-[#D92B3A]"
             />
           </label>
 
